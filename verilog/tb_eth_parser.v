@@ -16,7 +16,6 @@
 //   - Test 5: Invalid Modbus Protocol ID
 //
 // Author: Noe S Setenta Jr
-// Week 1 Day 7: Simulation and Verification
 // ============================================================================
 
 `timescale 1ns / 1ps
@@ -306,43 +305,43 @@ module tb_eth_parser;
             $display("------------------------------------------------");
             
             if (packet_was_valid !== exp_valid) begin
-                $display("❌ FAIL: modbus_packet_valid = %b, expected %b", 
+                $display("AIL:F modbus_packet_valid = %b, expected %b", 
                          packet_was_valid, exp_valid);
             end else if (exp_valid) begin
-                $display("✅ PASS: modbus_packet_valid = %b", packet_was_valid);
+                $display("PASS: modbus_packet_valid = %b", packet_was_valid);
                 
                 // Only check extracted fields if packet was valid
                 if (captured_trans_id !== exp_trans_id)
-                    $display("❌ FAIL: trans_id = 0x%04h, expected 0x%04h", 
+                    $display(" FAIL: trans_id = 0x%04h, expected 0x%04h", 
                              captured_trans_id, exp_trans_id);
                 else
-                    $display("✅ PASS: trans_id = 0x%04h", captured_trans_id);
+                    $display(" PASS: trans_id = 0x%04h", captured_trans_id);
                 
                 if (captured_unit_id !== exp_unit_id)
-                    $display("❌ FAIL: unit_id = 0x%02h, expected 0x%02h", 
+                    $display(" FAIL: unit_id = 0x%02h, expected 0x%02h", 
                              captured_unit_id, exp_unit_id);
                 else
-                    $display("✅ PASS: unit_id = 0x%02h", captured_unit_id);
+                    $display(" PASS: unit_id = 0x%02h", captured_unit_id);
                 
                 if (captured_func_code !== exp_func_code)
-                    $display("❌ FAIL: func_code = 0x%02h, expected 0x%02h", 
+                    $display(" FAIL: func_code = 0x%02h, expected 0x%02h", 
                              captured_func_code, exp_func_code);
                 else
-                    $display("✅ PASS: func_code = 0x%02h", captured_func_code);
+                    $display(" PASS: func_code = 0x%02h", captured_func_code);
                 
                 if (captured_address !== exp_address)
-                    $display("❌ FAIL: address = 0x%04h, expected 0x%04h", 
+                    $display(" FAIL: address = 0x%04h, expected 0x%04h", 
                              captured_address, exp_address);
                 else
-                    $display("✅ PASS: address = 0x%04h", captured_address);
+                    $display(" PASS: address = 0x%04h", captured_address);
                 
                 if (captured_quantity !== exp_quantity)
-                    $display("❌ FAIL: quantity = 0x%04h, expected 0x%04h", 
+                    $display(" FAIL: quantity = 0x%04h, expected 0x%04h", 
                              captured_quantity, exp_quantity);
                 else
-                    $display("✅ PASS: quantity = 0x%04h", captured_quantity);
+                    $display(" PASS: quantity = 0x%04h", captured_quantity);
             end else begin
-                $display("✅ PASS: Packet correctly rejected (modbus_packet_valid = 0)");
+                $display(" PASS: Packet correctly rejected (modbus_packet_valid = 0)");
             end
             
             $display("================================================\n");
@@ -464,7 +463,7 @@ module tb_eth_parser;
         $display("TESTBENCH COMPLETE");
         $display("========================================\n");
         $display("Review the results above.");
-        $display("All ✅ PASS means eth_parser.v is working correctly!\n");
+        $display("All  PASS means eth_parser.v is working correctly!\n");
         
         $finish;
     end
@@ -493,29 +492,3 @@ module tb_eth_parser;
     
 endmodule
 
-// ============================================================================
-// END OF TESTBENCH
-// ============================================================================
-//
-// HOW TO RUN THIS TESTBENCH:
-//
-// 1. In ModelSim:
-//    vlog eth_parser.v tb_eth_parser.v
-//    vsim -novopt tb_eth_parser
-//    run -all
-//
-// 2. In Icarus Verilog:
-//    iverilog -o tb_eth_parser.vvp eth_parser.v tb_eth_parser.v
-//    vvp tb_eth_parser.vvp
-//    gtkwave tb_eth_parser.vcd
-//
-// 3. Expected Output:
-//    - Tests 1, 2, 6: Should PASS (valid Modbus packets detected)
-//    - Tests 3, 4, 5: Should PASS (invalid packets correctly rejected)
-//
-// 4. Waveform Verification:
-//    - Look for modbus_packet_valid pulse at end of valid packets
-//    - Verify byte_counter increments from 0 to 65
-//    - Check that extracted fields match input values
-//
-// ============================================================================

@@ -203,27 +203,3 @@ module modbus_ids_top #(
     
 endmodule
 
-// ============================================================================
-// PIN ASSIGNMENTS FOR QUARTUS (add to .qsf file)
-// ============================================================================
-//
-// # Clock and Reset
-// set_location_assignment PIN_AF14 -to clk
-// set_location_assignment PIN_AA14 -to rst_n
-//
-// # Ground Truth Switch (for testing)
-// set_location_assignment PIN_AB12 -to ground_truth_malicious  # SW[0]
-//
-// # LEDs
-// set_location_assignment PIN_V16 -to leds[0]   # LEDR[0]
-// set_location_assignment PIN_W16 -to leds[1]   # LEDR[1]
-// set_location_assignment PIN_V17 -to leds[2]   # LEDR[2]
-// set_location_assignment PIN_V18 -to leds[3]   # LEDR[3]
-// set_location_assignment PIN_W17 -to leds[4]   # LEDR[4]
-// set_location_assignment PIN_W19 -to leds[5]   # LEDR[5]
-// set_location_assignment PIN_Y19 -to leds[6]   # LEDR[6]
-// set_location_assignment PIN_W20 -to leds[7]   # LEDR[7]
-// set_location_assignment PIN_W21 -to leds[8]   # LEDR[8]
-// set_location_assignment PIN_Y21 -to leds[9]   # LEDR[9]
-//
-// ============================================================================

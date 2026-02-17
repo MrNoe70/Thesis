@@ -1,5 +1,4 @@
-// Updated testbench with ground truth labels and confusion matrix
-// All send_packet() calls now include is_malicious parameter
+
 
 `timescale 1ns / 1ps
 
