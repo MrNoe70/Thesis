@@ -13,9 +13,10 @@ from scapy.all import *
 from scapy.contrib.modbus import *
 import time
 import argparse
+conf.iface = "Ethernet 2"
 
 # Configuration
-PLC_IP = "192.168.1.10"        # Target PLC simulator IP
+PLC_IP = "192.168.1.50"        # Target PLC simulator IP
 PLC_PORT = 502                  # Modbus/TCP port
 SOURCE_IP = "192.168.1.100"    # SCADA master IP
 SOURCE_PORT = 50000            # Random high port
@@ -42,7 +43,7 @@ def create_modbus_packet(transaction_id, unit_id, func_code, address, quantity):
     """
     
     # Build Ethernet layer
-    eth = Ether(dst="ff:ff:ff:ff:ff:ff", src="11:22:33:44:55:66")
+    eth = Ether(dst="12:34:56:78:90:12", src="11:22:33:44:55:66")
     
     # Build IP layer
     ip = IP(src=SOURCE_IP, dst=PLC_IP)
@@ -50,15 +51,7 @@ def create_modbus_packet(transaction_id, unit_id, func_code, address, quantity):
     # Build TCP layer
     tcp = TCP(sport=SOURCE_PORT, dport=PLC_PORT, flags="PA")
     
-    # Build Modbus/TCP header (MBAP)
-    # Format: [Transaction ID][Protocol ID][Length][Unit ID]
-    mbap_header = struct.pack('>HHHB',
-                              transaction_id,  # Transaction ID
-                              0,               # Protocol ID (always 0)
-                              6,               # Length (Unit ID + Function + Data)
-                              unit_id)         # Unit Identifier
-    
-    # Build Modbus PDU based on function code
+    # Build Modbus PDU first so we can calculate the correct MBAP Length
     if func_code in [0x01, 0x02, 0x03, 0x04]:  # Read functions
         # Format: [Function Code][Address][Quantity]
         pdu = struct.pack('>BHH', func_code, address, quantity)
@@ -86,6 +79,16 @@ def create_modbus_packet(transaction_id, unit_id, func_code, address, quantity):
     
     else:
         raise ValueError(f"Unsupported function code: {func_code}")
+    
+    # Build Modbus/TCP MBAP Header AFTER PDU so Length is correct
+    # MBAP Length = 1 (Unit ID) + len(PDU)
+    # FIX: was hardcoded to 6 which is wrong for FC=0F and FC=10
+    mbap_length = 1 + len(pdu)
+    mbap_header = struct.pack('>HHHB',
+                              transaction_id,  # Transaction ID
+                              0,               # Protocol ID (always 0)
+                              mbap_length,     # Length: Unit ID byte + PDU bytes
+                              unit_id)         # Unit Identifier
     
     # Combine MBAP + PDU
     modbus_payload = mbap_header + pdu
@@ -224,7 +227,7 @@ def run_normal_traffic_sequence(num_packets=10, delay=1.0):
         
         trans_id += 1
         
-        if i < num_packets - 1:  # Don't delay after last packet
+        if i < num_packets - 1:  # Don't delay after last packets
             time.sleep(delay)
     
     print("\n" + "="*70)
@@ -233,6 +236,7 @@ def run_normal_traffic_sequence(num_packets=10, delay=1.0):
 
 
 def main():
+    global PLC_IP
     parser = argparse.ArgumentParser(description='Generate normal Modbus/TCP traffic')
     parser.add_argument('-n', '--num-packets', type=int, default=10,
                        help='Number of packets to send (default: 10)')
@@ -244,7 +248,7 @@ def main():
     args = parser.parse_args()
     
     # Update global config
-    global PLC_IP
+    
     PLC_IP = args.target_ip
     
     print("\n⚠️  IMPORTANT: Before running:")
