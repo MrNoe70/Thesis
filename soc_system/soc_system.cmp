@@ -1,0 +1,64 @@
+	component soc_system is
+		port (
+			clk_clk_clk                     : in    std_logic                     := 'X';             -- clk
+			h2f_user0_clk_clk               : out   std_logic;                                        -- clk
+			hps_0_h2f_cold_reset_reset_n    : out   std_logic;                                        -- reset_n
+			hps_0_h2f_mpu_events_eventi     : in    std_logic                     := 'X';             -- eventi
+			hps_0_h2f_mpu_events_evento     : out   std_logic;                                        -- evento
+			hps_0_h2f_mpu_events_standbywfe : out   std_logic_vector(1 downto 0);                     -- standbywfe
+			hps_0_h2f_mpu_events_standbywfi : out   std_logic_vector(1 downto 0);                     -- standbywfi
+			hps_0_h2f_reset_n_reset_n       : out   std_logic;                                        -- reset_n
+			hps_io_hps_io_emac1_inst_TX_CLK : out   std_logic;                                        -- hps_io_emac1_inst_TX_CLK
+			hps_io_hps_io_emac1_inst_TXD0   : out   std_logic;                                        -- hps_io_emac1_inst_TXD0
+			hps_io_hps_io_emac1_inst_TXD1   : out   std_logic;                                        -- hps_io_emac1_inst_TXD1
+			hps_io_hps_io_emac1_inst_TXD2   : out   std_logic;                                        -- hps_io_emac1_inst_TXD2
+			hps_io_hps_io_emac1_inst_TXD3   : out   std_logic;                                        -- hps_io_emac1_inst_TXD3
+			hps_io_hps_io_emac1_inst_RXD0   : in    std_logic                     := 'X';             -- hps_io_emac1_inst_RXD0
+			hps_io_hps_io_emac1_inst_MDIO   : inout std_logic                     := 'X';             -- hps_io_emac1_inst_MDIO
+			hps_io_hps_io_emac1_inst_MDC    : out   std_logic;                                        -- hps_io_emac1_inst_MDC
+			hps_io_hps_io_emac1_inst_RX_CTL : in    std_logic                     := 'X';             -- hps_io_emac1_inst_RX_CTL
+			hps_io_hps_io_emac1_inst_TX_CTL : out   std_logic;                                        -- hps_io_emac1_inst_TX_CTL
+			hps_io_hps_io_emac1_inst_RX_CLK : in    std_logic                     := 'X';             -- hps_io_emac1_inst_RX_CLK
+			hps_io_hps_io_emac1_inst_RXD1   : in    std_logic                     := 'X';             -- hps_io_emac1_inst_RXD1
+			hps_io_hps_io_emac1_inst_RXD2   : in    std_logic                     := 'X';             -- hps_io_emac1_inst_RXD2
+			hps_io_hps_io_emac1_inst_RXD3   : in    std_logic                     := 'X';             -- hps_io_emac1_inst_RXD3
+			hps_io_hps_io_sdio_inst_CMD     : inout std_logic                     := 'X';             -- hps_io_sdio_inst_CMD
+			hps_io_hps_io_sdio_inst_D0      : inout std_logic                     := 'X';             -- hps_io_sdio_inst_D0
+			hps_io_hps_io_sdio_inst_D1      : inout std_logic                     := 'X';             -- hps_io_sdio_inst_D1
+			hps_io_hps_io_sdio_inst_CLK     : out   std_logic;                                        -- hps_io_sdio_inst_CLK
+			hps_io_hps_io_sdio_inst_D2      : inout std_logic                     := 'X';             -- hps_io_sdio_inst_D2
+			hps_io_hps_io_sdio_inst_D3      : inout std_logic                     := 'X';             -- hps_io_sdio_inst_D3
+			hps_io_hps_io_uart0_inst_RX     : in    std_logic                     := 'X';             -- hps_io_uart0_inst_RX
+			hps_io_hps_io_uart0_inst_TX     : out   std_logic;                                        -- hps_io_uart0_inst_TX
+			hps_io_hps_io_uart0_inst_CTS    : in    std_logic                     := 'X';             -- hps_io_uart0_inst_CTS
+			hps_io_hps_io_uart0_inst_RTS    : out   std_logic;                                        -- hps_io_uart0_inst_RTS
+			memory_mem_a                    : out   std_logic_vector(14 downto 0);                    -- mem_a
+			memory_mem_ba                   : out   std_logic_vector(2 downto 0);                     -- mem_ba
+			memory_mem_ck                   : out   std_logic;                                        -- mem_ck
+			memory_mem_ck_n                 : out   std_logic;                                        -- mem_ck_n
+			memory_mem_cke                  : out   std_logic;                                        -- mem_cke
+			memory_mem_cs_n                 : out   std_logic;                                        -- mem_cs_n
+			memory_mem_ras_n                : out   std_logic;                                        -- mem_ras_n
+			memory_mem_cas_n                : out   std_logic;                                        -- mem_cas_n
+			memory_mem_we_n                 : out   std_logic;                                        -- mem_we_n
+			memory_mem_reset_n              : out   std_logic;                                        -- mem_reset_n
+			memory_mem_dq                   : inout std_logic_vector(31 downto 0) := (others => 'X'); -- mem_dq
+			memory_mem_dqs                  : inout std_logic_vector(3 downto 0)  := (others => 'X'); -- mem_dqs
+			memory_mem_dqs_n                : inout std_logic_vector(3 downto 0)  := (others => 'X'); -- mem_dqs_n
+			memory_mem_odt                  : out   std_logic;                                        -- mem_odt
+			memory_mem_dm                   : out   std_logic_vector(3 downto 0);                     -- mem_dm
+			memory_oct_rzqin                : in    std_logic                     := 'X';             -- oct_rzqin
+			reset_reset_n_reset_n           : in    std_logic                     := 'X';             -- reset_n
+			mm_bridge_master_waitrequest    : in    std_logic                     := 'X';             -- waitrequest
+			mm_bridge_master_readdata       : in    std_logic_vector(31 downto 0) := (others => 'X'); -- readdata
+			mm_bridge_master_readdatavalid  : in    std_logic                     := 'X';             -- readdatavalid
+			mm_bridge_master_burstcount     : out   std_logic_vector(0 downto 0);                     -- burstcount
+			mm_bridge_master_writedata      : out   std_logic_vector(31 downto 0);                    -- writedata
+			mm_bridge_master_address        : out   std_logic_vector(7 downto 0);                     -- address
+			mm_bridge_master_write          : out   std_logic;                                        -- write
+			mm_bridge_master_read           : out   std_logic;                                        -- read
+			mm_bridge_master_byteenable     : out   std_logic_vector(3 downto 0);                     -- byteenable
+			mm_bridge_master_debugaccess    : out   std_logic                                         -- debugaccess
+		);
+	end component soc_system;
+

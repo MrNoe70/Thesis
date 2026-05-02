@@ -1,0 +1,3 @@
+tar zxf /cygdrive/c/intelFPGA/18.1/embedded/embedded/host_tools/altera/preloader/uboot-socfpga.tar.gz
+tar: Error opening archive: Failed to open '/cygdrive/c/intelFPGA/18.1/embedded/embedded/host_tools/altera/preloader/uboot-socfpga.tar.gz'
+make: *** [uboot-socfpga/.untar] Error 1
