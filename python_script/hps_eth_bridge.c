@@ -1,12 +1,12 @@
 /*
- * hps_eth_bridge.c — FINAL WORKING VERSION
+ * hps_eth_bridge.c
  * ============================================================================
  * Modbus IDS running on HPS ARM Cortex-A9.
  * 
  * This version performs detection directly on HPS (software IDS) while still
  * measuring the bridge transfer latency for thesis Chapter 4.
  * The FPGA detection logic latency (60ns) is obtained from Quartus Timing
- * Analyzer and does not require a working AXI4 bridge at runtime.
+ * Analyzer
  *
  * Build: gcc -O2 -o hps_eth_bridge hps_eth_bridge.c -lrt
  * Run:   ./hps_eth_bridge 0   (ground truth = normal)

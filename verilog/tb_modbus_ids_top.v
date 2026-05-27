@@ -1,5 +1,5 @@
 // =============================================================================
-// tb_modbus_ids_top.v 
+// tb_modbus_ids_top.v — Testbench for modbus_ids_top (simulation build)
 //
 // Instantiates modbus_ids_top directly.  soc_system and axi4_to_reg are
 // commented out in the DUT, so we drive the Avalon-MM slave ports directly.
@@ -54,7 +54,7 @@ wire [31:0] avs_readdata;
 // -------------------------------------------------------------------------
 // Board I/O
 // -------------------------------------------------------------------------
-reg  [0:0] SW;
+reg  [9:0] SW;
 wire [9:0] LEDR;
 wire [6:0] HEX0, HEX1, HEX2, HEX3, HEX4, HEX5;
 
@@ -197,11 +197,13 @@ endtask
 // =========================================================================
 
 // Valid Modbus frame, no alert should fire
+// (Uses dut.is_modbus directly because LEDR[4]=frame_done&is_modbus is a
+//  1-cycle pulse, so it is 0 by the time we check 20 cycles after EOF.)
 task expect_no_alert;
     begin
         $display("    expected: is_modbus=1  alert_any=0");
-        $display("    actual:   is_modbus=%b  alert_any=%b", LEDR[4], LEDR[0]);
-        if (LEDR[4] && !LEDR[0]) begin
+        $display("    actual:   is_modbus=%b  alert_any=%b", dut.is_modbus, LEDR[0]);
+        if (dut.is_modbus && !LEDR[0]) begin
             $display("    [PASS]");
             pass_count = pass_count + 1;
         end else begin
@@ -266,8 +268,8 @@ task expect_parse_error;
     begin
         $display("    expected: is_modbus=0  parse_err=1  alert_any=0");
         $display("    actual:   is_modbus=%b  parse_err=%b  alert_any=%b",
-                 LEDR[4], LEDR[3], LEDR[0]);
-        if (!LEDR[4] && LEDR[3] && !LEDR[0]) begin
+                 dut.is_modbus, LEDR[3], LEDR[0]);
+        if (!dut.is_modbus && LEDR[3] && !LEDR[0]) begin
             $display("    [PASS]");
             pass_count = pass_count + 1;
         end else begin
@@ -360,8 +362,8 @@ task expect_recover_to_modbus;
     begin
         $display("    expected: is_modbus=1  parse_err=0 (cleared)  alert_any=0");
         $display("    actual:   is_modbus=%b  parse_err=%b  alert_any=%b",
-                 LEDR[4], LEDR[3], LEDR[0]);
-        if (LEDR[4] && !LEDR[3] && !LEDR[0]) begin
+                 dut.is_modbus, LEDR[3], LEDR[0]);
+        if (dut.is_modbus && !LEDR[3] && !LEDR[0]) begin
             $display("    [PASS]");
             pass_count = pass_count + 1;
         end else begin
@@ -488,8 +490,8 @@ initial begin
     expect_fc_injection();
     clear_alert();
 
-    $display("\n[TC15] FC=0x07 Read Exception Status (NOT whitelisted by FSM)");
-    build_modbus_frame(8'h07, 16'h0010, 16'h0000);
+    $display("\n[TC15] FC=0x42 reserved/unknown (not whitelisted)");
+    build_modbus_frame(8'h42, 16'h0010, 16'h0000);
     send_frame();
     expect_fc_injection();
     clear_alert();
