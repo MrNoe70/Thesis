@@ -1,5 +1,5 @@
 // =============================================================================
-// hps_bridge_rx.v  (v3 - Quartus/DE1-SoC ready)
+// hps_bridge_rx.v  
 // HPS-to-FPGA Lightweight Bridge Receiver
 //
 // The DE1-SoC RJ45 Ethernet is connected exclusively to HPS via KSZ9021RN PHY.
@@ -72,6 +72,7 @@ localparam ADDR_STATUS       = 3'd2;
 localparam ADDR_WLIST        = 3'd3;
 localparam ADDR_ALERT_STATUS = 3'd4;
 localparam ADDR_ALERT_CLR    = 3'd5;
+localparam ADDR_DET_CYCLES   = 3'd6;
 
 // ---------------------------------------------------------------------------
 // Internal staging registers
@@ -88,6 +89,11 @@ reg        alert_latch_fc_inj;
 reg        alert_latch_cmd_inj;
 reg [7:0]  alert_latch_fc;
 reg [15:0] alert_latch_addr;
+
+// Detection latency counter (FPGA cycles from rx_eof to alert_valid)
+reg [15:0] det_cnt;
+reg [15:0] det_latch;
+reg        det_counting;
 
 // ---------------------------------------------------------------------------
 // Main logic
@@ -149,7 +155,11 @@ always @(posedge clk or negedge rst_n) begin
                     whitelist_addr_end   <= avs_writedata[31:16];
                 end
 
-                ADDR_ALERT_CLR: alert_pending <= 1'b0;
+                ADDR_ALERT_CLR: begin
+                    alert_pending       <= 1'b0;
+                    alert_latch_fc_inj  <= 1'b0;
+                    alert_latch_cmd_inj <= 1'b0;
+                end
 
                 default: ;
             endcase
@@ -170,6 +180,8 @@ always @(posedge clk or negedge rst_n) begin
                                      alert_latch_cmd_inj,
                                      alert_latch_fc_inj,
                                      alert_pending};
+                ADDR_DET_CYCLES:
+                    avs_readdata <= {16'd0, det_latch};
                 default:
                     avs_readdata <= 32'hDEADBEEF;
             endcase
@@ -205,6 +217,32 @@ always @(posedge clk or negedge rst_n) begin
         if (rx_eof_d) begin
             frame_active <= 1'b0;
             bridge_ready <= 1'b1;
+        end
+    end
+end
+
+// ---------------------------------------------------------------------------
+// Detection latency counter — FPGA cycles from rx_eof to alert_valid.
+// Counter initialises to 1 on rx_eof so det_latch equals the exact
+// cycle distance (e.g. 3 cycles for FC injection, 4 for CMD injection).
+// Only latches on a real alert; stale value persists between alerts.
+// ---------------------------------------------------------------------------
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        det_cnt      <= 16'd0;
+        det_latch    <= 16'd0;
+        det_counting <= 1'b0;
+    end else begin
+        if (rx_eof) begin
+            det_cnt      <= 16'd1;   // start at 1 so count equals cycle distance
+            det_counting <= 1'b1;
+        end else if (det_counting) begin
+            det_cnt <= det_cnt + 16'd1;
+        end
+
+        if (alert_valid && det_counting) begin
+            det_latch    <= det_cnt; // capture current count when alert fires
+            det_counting <= 1'b0;
         end
     end
 end

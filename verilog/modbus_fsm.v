@@ -1,5 +1,5 @@
 // =============================================================================
-// modbus_fsm.v  (v2 - Quartus/DE1-SoC ready)
+// modbus_fsm.v
 // Modbus/TCP Injection Detection Finite State Machine
 //
 // States (matching thesis Figure 6):
@@ -75,13 +75,26 @@ assign r_fc_is_whitelisted = (r_fc == 8'h01) ||  // Read Coils
                               (r_fc == 8'h04) ||  // Read Input Registers
                               (r_fc == 8'h05) ||  // Write Single Coil
                               (r_fc == 8'h06) ||  // Write Single Register
+                              (r_fc == 8'h07) ||  // Read Exception Status
+                              (r_fc == 8'h08) ||  // Diagnostics
                               (r_fc == 8'h0F) ||  // Write Multiple Coils
-                              (r_fc == 8'h10);    // Write Multiple Registers
+                              (r_fc == 8'h10) ||  // Write Multiple Registers
+                              (r_fc == 8'h18);    // Read FIFO Queue
 
 assign r_fc_is_write       = (r_fc == 8'h05) ||
                               (r_fc == 8'h06) ||
                               (r_fc == 8'h0F) ||
                               (r_fc == 8'h10);
+
+// Multi-element writes (FC=0x0F coils, 0x10 registers) carry a quantity in
+// r_val. A start address inside the whitelist can still address an extent
+// (addr..addr+qty-1) that overflows past whitelist_addr_end — this is the
+// "overflow" CMD injection variant. 17-bit arithmetic avoids 16-bit wrap.
+wire        r_fc_is_multi_write = (r_fc == 8'h0F) || (r_fc == 8'h10);
+wire [16:0] r_last_addr_ext     = {1'b0, r_addr} + {1'b0, r_val} - 17'd1;
+wire        r_multi_addr_bad    = r_fc_is_multi_write &&
+                                  ((r_val == 16'd0) ||
+                                   (r_last_addr_ext > {1'b0, whitelist_addr_end}));
 
 // ---------------------------------------------------------------------------
 // FSM
@@ -140,7 +153,8 @@ always @(posedge clk or negedge rst_n) begin
             S_VALIDATE_ADDR: begin
                 fsm_state <= S_VALIDATE_ADDR;
                 if ((r_addr < whitelist_addr_start) ||
-                    (r_addr > whitelist_addr_end)) begin
+                    (r_addr > whitelist_addr_end) ||
+                    r_multi_addr_bad) begin
                     r_alert_cmd <= 1'b1;
                     state       <= S_LOG_ALERT;
                 end else begin

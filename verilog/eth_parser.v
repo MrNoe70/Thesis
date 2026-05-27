@@ -1,5 +1,5 @@
 // =============================================================================
-// eth_parser.v  (v4 - Quartus/DE1-SoC ready)
+// eth_parser.v 
 // Ethernet/IPv4/TCP/Modbus Packet Parser
 //
 // Receives raw byte stream from hps_bridge_rx and extracts Modbus/TCP fields.
@@ -39,7 +39,7 @@ module eth_parser (
 // ---------------------------------------------------------------------------
 // Byte counter and MSB staging registers
 // ---------------------------------------------------------------------------
-reg [7:0]  byte_cnt;
+reg [10:0] byte_cnt;
 reg [7:0]  eth_msb;       // EtherType MSB
 reg [7:0]  port_msb;      // TCP dst port MSB
 reg [7:0]  mproto_msb;    // Modbus protocol ID MSB
@@ -74,7 +74,7 @@ reg        valid_frame_d;  // flags snapshot at rx_eof, read at rx_eof_d
 // ---------------------------------------------------------------------------
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-        byte_cnt          <= 8'd0;
+        byte_cnt          <= 11'd0;
         eth_msb           <= 8'd0;
         port_msb          <= 8'd0;
         mproto_msb        <= 8'd0;
@@ -109,7 +109,7 @@ always @(posedge clk or negedge rst_n) begin
         // SOF: reset all parser state. parse_error cleared here too.
         // ------------------------------------------------------------------
         if (rx_sof) begin
-            byte_cnt          <= 8'd0;
+            byte_cnt          <= 11'd0;
             flag_ipv4         <= 1'b0;
             flag_tcp          <= 1'b0;
             flag_port502      <= 1'b0;
@@ -157,7 +157,7 @@ always @(posedge clk or negedge rst_n) begin
 
                 default: ;
             endcase
-            byte_cnt <= byte_cnt + 8'd1;
+            byte_cnt <= byte_cnt + 11'd1;
         end
 
         // ------------------------------------------------------------------

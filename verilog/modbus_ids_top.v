@@ -1,10 +1,9 @@
 // =============================================================================
 // modbus_ids_top.v — Hardware-Accelerated Modbus/TCP IDS for DE1-SoC
 //
-// Updated to use Avalon-MM Pipeline Bridge in soc_system.qsys.
+// We use Avalon-MM Pipeline Bridge in soc_system.qsys.
 // AXI handshake is fully handled inside Platform Designer's interconnect.
 // We now connect to clean Avalon-MM signals (mm_bridge_master_*).
-// axi4_to_reg.v is NO LONGER NEEDED — DELETE IT FROM THE PROJECT.
 //
 // Memory map (HPS sees these at base 0xFF200000):
 //   0xFF200000  word 0  CTRL         (W)
@@ -13,6 +12,7 @@
 //   0xFF20000C  word 3  WLIST        (W)
 //   0xFF200010  word 4  ALERT_STATUS (R)
 //   0xFF200014  word 5  ALERT_CLR    (W)
+//   0xFF200018  word 6  DET_CYCLES   (R)  bits[15:0] = FPGA cycles from rx_eof to alert_valid
 //
 // Note: mm_bridge_master_address is in BYTE units (8-bit address width).
 //       To get word index, shift right by 2: avs_address = address[4:2].
@@ -128,7 +128,7 @@ wire [0:0]  mm_burstcount;
 wire        mm_debugaccess;
 
 reg         mm_waitrequest;
-reg  [31:0] mm_readdata;
+wire [31:0] mm_readdata;
 reg         mm_readdatavalid;
 
 // =============================================================================
@@ -155,19 +155,21 @@ wire [31:0] avs_readdata_wire;
 
 // =============================================================================
 // Avalon-MM read response logic
-// hps_bridge_rx is a register file with 1-cycle read latency.
-// We tie waitrequest=0 (always ready) and assert readdatavalid 1 cycle
-// after read is asserted.
+// avs_readdata in hps_bridge_rx is already registered (1-cycle latency from
+// avs_read). readdatavalid pulses one cycle after read, and readdata must be
+// valid in that same cycle, so drive mm_readdata combinationally — NOT through
+// another register, which would offset it by one extra cycle and make every
+// HPS read return the PREVIOUS register's value.
 // =============================================================================
+assign mm_readdata = avs_readdata_wire;
+
 always @(posedge fpga_clk or negedge rst_n) begin
     if (!rst_n) begin
         mm_waitrequest   <= 1'b0;
-        mm_readdata      <= 32'd0;
         mm_readdatavalid <= 1'b0;
     end else begin
         mm_waitrequest   <= 1'b0;
         mm_readdatavalid <= mm_read;       // pulse 1 cycle after read
-        mm_readdata      <= avs_readdata_wire;
     end
 end
 
