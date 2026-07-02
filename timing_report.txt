@@ -1,0 +1,183 @@
+----------------
+; Command Info ;
+----------------
+Report Timing: Found 1 setup paths (0 violated).  Worst case slack is 16.232 
+
+Tcl Command:
+    report_timing -setup -show_routing -file C:/Users/Admin/Desktop/Thesis3/timing_report.txt -to [get_registers {modbus_fsm:u_fsm|alert_valid}] -npaths 1 -detail full_path
+
+Options:
+    -to [get_registers {modbus_fsm:u_fsm|alert_valid}] 
+    -setup 
+    -npaths 1 
+    -show_routing 
+    -detail full_path 
+    -file {C:/Users/Admin/Desktop/Thesis3/timing_report.txt} 
+
+Delay Model:
+    Slow 1100mV 85C Model
+
++--------------------------------------------------------------------------------------------------------------------------------------------------+
+; Summary of Paths                                                                                                                                 ;
++--------+------------------------------------+------------------------------+--------------+-------------+--------------+------------+------------+
+; Slack  ; From Node                          ; To Node                      ; Launch Clock ; Latch Clock ; Relationship ; Clock Skew ; Data Delay ;
++--------+------------------------------------+------------------------------+--------------+-------------+--------------+------------+------------+
+; 16.232 ; modbus_fsm:u_fsm|state.S_LOG_ALERT ; modbus_fsm:u_fsm|alert_valid ; CLOCK_50     ; CLOCK_50    ; 20.000       ; -0.440     ; 3.158      ;
++--------+------------------------------------+------------------------------+--------------+-------------+--------------+------------+------------+
+
+Path #1: Setup slack is 16.232 
+===============================================================================
++---------------------------------------------------------+
+; Path Summary                                            ;
++--------------------+------------------------------------+
+; Property           ; Value                              ;
++--------------------+------------------------------------+
+; From Node          ; modbus_fsm:u_fsm|state.S_LOG_ALERT ;
+; To Node            ; modbus_fsm:u_fsm|alert_valid       ;
+; Launch Clock       ; CLOCK_50                           ;
+; Latch Clock        ; CLOCK_50                           ;
+; Data Arrival Time  ; 6.925                              ;
+; Data Required Time ; 23.157                             ;
+; Slack              ; 16.232                             ;
++--------------------+------------------------------------+
+
++-------------------------------------------------------------------------------------+
+; Statistics                                                                          ;
++------------------------+--------+-------+-------------+------------+--------+-------+
+; Property               ; Value  ; Count ; Total Delay ; % of Total ; Min    ; Max   ;
++------------------------+--------+-------+-------------+------------+--------+-------+
+; Setup Relationship     ; 20.000 ;       ;             ;            ;        ;       ;
+; Clock Skew             ; -0.440 ;       ;             ;            ;        ;       ;
+; Data Delay             ; 3.158  ;       ;             ;            ;        ;       ;
+; Number of Logic Levels ;        ; 1     ;             ;            ;        ;       ;
+; Physical Delays        ;        ;       ;             ;            ;        ;       ;
+;  Arrival Path          ;        ;       ;             ;            ;        ;       ;
+;   Clock                ;        ;       ;             ;            ;        ;       ;
+;    IC                  ;        ; 3     ; 0.000       ; 0          ; 0.000  ; 0.000 ;
+;    Cell                ;        ; 3     ; 1.405       ; 37         ; 0.273  ; 0.661 ;
+;    Routing Element     ;        ; 25    ; 2.362       ; 63         ; 0.000  ; 0.955 ;
+;   Data                 ;        ;       ;             ;            ;        ;       ;
+;    IC                  ;        ; 2     ; -0.001      ; 0          ; -0.001 ; 0.000 ;
+;    Cell                ;        ; 3     ; 0.287       ; 9          ; 0.000  ; 0.219 ;
+;    uTco                ;        ; 1     ; 0.000       ; 0          ; 0.000  ; 0.000 ;
+;    Routing Element     ;        ; 12    ; 2.872       ; 91         ; 0.000  ; 0.450 ;
+;  Required Path         ;        ;       ;             ;            ;        ;       ;
+;   Clock                ;        ;       ;             ;            ;        ;       ;
+;    IC                  ;        ; 3     ; 0.001       ; 0          ; 0.000  ; 0.001 ;
+;    Cell                ;        ; 3     ; 1.325       ; 40         ; 0.252  ; 0.661 ;
+;    Routing Element     ;        ; 25    ; 1.961       ; 60         ; 0.000  ; 0.640 ;
++------------------------+--------+-------+-------------+------------+--------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++--------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                  ;
++---------+----------+----+------+--------+-------------------------------------+------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location                            ; Element                            ;
++---------+----------+----+------+--------+-------------------------------------+------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                                     ; launch edge time                   ;
+; 3.767   ; 3.767    ;    ;      ;        ;                                     ; clock path                         ;
+;   0.000 ;   0.000  ;    ;      ;        ;                                     ; source latency                     ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_AF14                            ; CLOCK_50                           ;
+;   0.000 ;   0.000  ;    ; RE   ; 1      ; IOPAD_X32_Y0_N0                     ; ARRIAV_IO_PAD                      ;
+;   0.000 ;   0.000  ;    ; RE   ; 1      ; IO_PAD_OUTPUT_X32_Y0_N0_I1          ; IO_PAD_OUTPUT                      ;
+;   0.000 ;   0.000  ;    ; RE   ; 1      ; IO_INPUT_BUFFER_INPUT_X32_Y0_N1_I0  ; IO_INPUT_BUFFER_INPUT              ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X32_Y0_N1                    ; CLOCK_50~input|i                   ;
+;   0.661 ;   0.661  ; RR ; CELL ; 1      ; IOIBUF_X32_Y0_N1                    ; CLOCK_50~input|o                   ;
+;   0.661 ;   0.000  ;    ; RE   ; 1      ; IOIBUF_X32_Y0_N1                    ; ARRIAV_IO_IBUF                     ;
+;   0.661 ;   0.000  ;    ; RE   ; 1      ; IO_INPUT_BUFFER_OUTPUT_X32_Y0_N1_I2 ; IO_INPUT_BUFFER_OUTPUT             ;
+;   0.661 ;   0.000  ;    ; RE   ; 1      ; IO_RE_X32_Y0_N0_I96                 ; IO_RE                              ;
+;   0.816 ;   0.155  ;    ; RE   ; 1      ; IO_RE_X32_Y0_N0_I66                 ; IO_RE                              ;
+;   1.008 ;   0.192  ;    ; RE   ; 1      ; CLKBUF_CLUSTER_RE_X42_Y0_N0_I1613   ; CLKBUF_CLUSTER_RE                  ;
+;   1.008 ;   0.000  ;    ; RE   ; 1      ; CLKBUF_CLUSTER_RE_X42_Y0_N0_I551    ; CLKBUF_CLUSTER_RE                  ;
+;   1.008 ;   0.000  ;    ; RE   ; 1      ; GCLK_CLUSTER_RE_X42_Y0_N3_I10       ; GCLK_CLUSTER_RE                    ;
+;   1.008 ;   0.000  ;    ; RE   ; 1      ; CLKBUFBLOCK_INPUT_X42_Y0_N4_I0      ; CLKBUFBLOCK_INPUT                  ;
+;   1.008 ;   0.000  ; RR ; IC   ; 1      ; CLKCTRL_G5                          ; CLOCK_50~inputCLKENA0|inclk        ;
+;   1.281 ;   0.273  ; RR ; CELL ; 700    ; CLKCTRL_G5                          ; CLOCK_50~inputCLKENA0|outclk       ;
+;   1.281 ;   0.000  ;    ; RE   ; 1      ; CLKCTRL_G5                          ; ARRIAV_CLKBUF                      ;
+;   1.281 ;   0.000  ;    ; RE   ; 1      ; CLKBUFBLOCK_OUTPUT_X42_Y0_N4_I2     ; CLKBUFBLOCK_OUTPUT                 ;
+;   1.281 ;   0.000  ;    ; RE   ; 1      ; GCLK_CLUSTER_RE_X42_Y0_N3_I12       ; GCLK_CLUSTER_RE                    ;
+;   1.281 ;   0.000  ;    ; RE   ; 1      ; CLKBUF_CLUSTER_RE_X42_Y0_N0_I416    ; CLKBUF_CLUSTER_RE                  ;
+;   2.236 ;   0.955  ;    ; RE   ; 5      ; GLOBAL_CLOCK_X0_Y36_N0_I5           ; GLOBAL_CLOCK                       ;
+;   2.365 ;   0.129  ;    ; RE   ; 1      ; SPINE_CLOCK_X33_Y19_N0_I15          ; SPINE_CLOCK                        ;
+;   2.678 ;   0.313  ;    ; RE   ; 1      ; SCLK_TO_ROWCLK_BUF_X33_Y34_N0_I90   ; SCLK_TO_ROWCLK_BUF                 ;
+;   2.743 ;   0.065  ;    ; RE   ; 1      ; SCLK_TO_ROWCLK_BUF_X33_Y34_N0_I93   ; SCLK_TO_ROWCLK_BUF                 ;
+;   3.106 ;   0.363  ;    ; RE   ; 3      ; LAB_CLK_X34_Y34_N0_I2               ; LAB_CLK                            ;
+;   3.215 ;   0.109  ;    ; RE   ; 1      ; BLK_CLK_BUF_X43_Y34_N0_I2           ; BLK_CLK_BUF                        ;
+;   3.255 ;   0.040  ;    ; RE   ; 1      ; ROWCLKSEL_PREBUF_X43_Y34_N0_I2      ; ROWCLKSEL_PREBUF                   ;
+;   3.296 ;   0.041  ;    ; RE   ; 1      ; ROWCLKSEL_X43_Y34_N0_I1             ; ROWCLKSEL                          ;
+;   3.296 ;   0.000  ;    ; RE   ; 3      ; GLOBAL_LOCAL_SEL_X43_Y34_N0_I1      ; GLOBAL_LOCAL_SEL                   ;
+;   3.296 ;   0.000  ;    ; RE   ; 7      ; LAB_INPUT_X43_Y34_N0_I1             ; LAB_INPUT                          ;
+;   3.296 ;   0.000  ; RR ; IC   ; 1      ; FF_X43_Y34_N5                       ; u_fsm|state.S_LOG_ALERT|clk        ;
+;   3.767 ;   0.471  ; RR ; CELL ; 1      ; FF_X43_Y34_N5                       ; modbus_fsm:u_fsm|state.S_LOG_ALERT ;
+; 6.925   ; 3.158    ;    ;      ;        ;                                     ; data path                          ;
+;   3.767 ;   0.000  ;    ; uTco ; 1      ; FF_X43_Y34_N5                       ; modbus_fsm:u_fsm|state.S_LOG_ALERT ;
+;   3.767 ;   0.000  ; FF ; CELL ; 27     ; FF_X43_Y34_N5                       ; u_fsm|state.S_LOG_ALERT|q          ;
+;   3.810 ;   0.043  ;    ; RE   ; 1      ; FF_X43_Y34_N5                       ; ARRIAV_FF                          ;
+;   3.883 ;   0.073  ;    ; RE   ; 2      ; LE_BUFFER_X43_Y34_N0_I3             ; LE_BUFFER                          ;
+;   4.164 ;   0.281  ;    ; RE   ; 2      ; C4_X42_Y30_N0_I5                    ; V_SEG4                             ;
+;   4.488 ;   0.324  ;    ; RE   ; 1      ; C4_X42_Y26_N0_I5                    ; V_SEG4                             ;
+;   4.719 ;   0.231  ;    ; RE   ; 2      ; C4_X42_Y22_N0_I5                    ; V_SEG4                             ;
+;   5.124 ;   0.405  ;    ; RE   ; 1      ; R6_X37_Y25_N0_I38                   ; H_SEG6                             ;
+;   5.574 ;   0.450  ;    ; RE   ; 1      ; R6_X31_Y25_N0_I36                   ; H_SEG6                             ;
+;   5.956 ;   0.382  ;    ; RE   ; 1      ; R6_X26_Y25_N0_I35                   ; H_SEG6                             ;
+;   6.311 ;   0.355  ;    ; RE   ; 1      ; R6_X20_Y25_N0_I37                   ; H_SEG6                             ;
+;   6.532 ;   0.221  ;    ; RE   ; 1      ; LOCAL_INTERCONNECT_X19_Y25_N0_I13   ; LAB_LINE                           ;
+;   6.639 ;   0.107  ;    ; RE   ; 1      ; BLOCK_INPUT_MUX_X19_Y25_N0_I39      ; LEIM_INPUT                         ;
+;   6.638 ;   -0.001 ; FF ; IC   ; 1      ; LABCELL_X19_Y25_N27                 ; u_fsm|alert_valid~feeder|dataf     ;
+;   6.706 ;   0.068  ; FF ; CELL ; 1      ; LABCELL_X19_Y25_N27                 ; u_fsm|alert_valid~feeder|combout   ;
+;   6.706 ;   0.000  ;    ; RE   ; 1      ; LABCELL_X19_Y25_N27                 ; ARRIAV_LCELL_COMB                  ;
+;   6.706 ;   0.000  ; FF ; IC   ; 1      ; FF_X19_Y25_N29                      ; u_fsm|alert_valid|d                ;
+;   6.925 ;   0.219  ; FF ; CELL ; 1      ; FF_X19_Y25_N29                      ; modbus_fsm:u_fsm|alert_valid       ;
++---------+----------+----+------+--------+-------------------------------------+------------------------------------+
+
++--------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                           ;
++----------+---------+----+------+--------+-------------------------------------+------------------------------+
+; Total    ; Incr    ; RF ; Type ; Fanout ; Location                            ; Element                      ;
++----------+---------+----+------+--------+-------------------------------------+------------------------------+
+; 20.000   ; 20.000  ;    ;      ;        ;                                     ; latch edge time              ;
+; 23.327   ; 3.327   ;    ;      ;        ;                                     ; clock path                   ;
+;   20.000 ;   0.000 ;    ;      ;        ;                                     ; source latency               ;
+;   20.000 ;   0.000 ;    ;      ; 1      ; PIN_AF14                            ; CLOCK_50                     ;
+;   20.000 ;   0.000 ;    ; RE   ; 1      ; IOPAD_X32_Y0_N0                     ; ARRIAV_IO_PAD                ;
+;   20.000 ;   0.000 ;    ; RE   ; 1      ; IO_PAD_OUTPUT_X32_Y0_N0_I1          ; IO_PAD_OUTPUT                ;
+;   20.000 ;   0.000 ;    ; RE   ; 1      ; IO_INPUT_BUFFER_INPUT_X32_Y0_N1_I0  ; IO_INPUT_BUFFER_INPUT        ;
+;   20.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X32_Y0_N1                    ; CLOCK_50~input|i             ;
+;   20.661 ;   0.661 ; RR ; CELL ; 1      ; IOIBUF_X32_Y0_N1                    ; CLOCK_50~input|o             ;
+;   20.661 ;   0.000 ;    ; RE   ; 1      ; IOIBUF_X32_Y0_N1                    ; ARRIAV_IO_IBUF               ;
+;   20.661 ;   0.000 ;    ; RE   ; 1      ; IO_INPUT_BUFFER_OUTPUT_X32_Y0_N1_I2 ; IO_INPUT_BUFFER_OUTPUT       ;
+;   20.661 ;   0.000 ;    ; RE   ; 1      ; IO_RE_X32_Y0_N0_I96                 ; IO_RE                        ;
+;   20.807 ;   0.146 ;    ; RE   ; 1      ; IO_RE_X32_Y0_N0_I66                 ; IO_RE                        ;
+;   20.989 ;   0.182 ;    ; RE   ; 1      ; CLKBUF_CLUSTER_RE_X42_Y0_N0_I1613   ; CLKBUF_CLUSTER_RE            ;
+;   20.989 ;   0.000 ;    ; RE   ; 1      ; CLKBUF_CLUSTER_RE_X42_Y0_N0_I551    ; CLKBUF_CLUSTER_RE            ;
+;   20.989 ;   0.000 ;    ; RE   ; 1      ; GCLK_CLUSTER_RE_X42_Y0_N3_I10       ; GCLK_CLUSTER_RE              ;
+;   20.989 ;   0.000 ;    ; RE   ; 1      ; CLKBUFBLOCK_INPUT_X42_Y0_N4_I0      ; CLKBUFBLOCK_INPUT            ;
+;   20.989 ;   0.000 ; RR ; IC   ; 1      ; CLKCTRL_G5                          ; CLOCK_50~inputCLKENA0|inclk  ;
+;   21.241 ;   0.252 ; RR ; CELL ; 700    ; CLKCTRL_G5                          ; CLOCK_50~inputCLKENA0|outclk ;
+;   21.241 ;   0.000 ;    ; RE   ; 1      ; CLKCTRL_G5                          ; ARRIAV_CLKBUF                ;
+;   21.241 ;   0.000 ;    ; RE   ; 1      ; CLKBUFBLOCK_OUTPUT_X42_Y0_N4_I2     ; CLKBUFBLOCK_OUTPUT           ;
+;   21.241 ;   0.000 ;    ; RE   ; 1      ; GCLK_CLUSTER_RE_X42_Y0_N3_I12       ; GCLK_CLUSTER_RE              ;
+;   21.241 ;   0.000 ;    ; RE   ; 1      ; CLKBUF_CLUSTER_RE_X42_Y0_N0_I416    ; CLKBUF_CLUSTER_RE            ;
+;   21.881 ;   0.640 ;    ; RE   ; 5      ; GLOBAL_CLOCK_X0_Y36_N0_I5           ; GLOBAL_CLOCK                 ;
+;   21.998 ;   0.117 ;    ; RE   ; 2      ; SPINE_CLOCK_X15_Y19_N0_I24          ; SPINE_CLOCK                  ;
+;   22.300 ;   0.302 ;    ; RE   ; 1      ; SCLK_TO_ROWCLK_BUF_X15_Y25_N0_I145  ; SCLK_TO_ROWCLK_BUF           ;
+;   22.363 ;   0.063 ;    ; RE   ; 1      ; SCLK_TO_ROWCLK_BUF_X15_Y25_N0_I148  ; SCLK_TO_ROWCLK_BUF           ;
+;   22.703 ;   0.340 ;    ; RE   ; 1      ; LAB_CLK_X16_Y25_N0_I5               ; LAB_CLK                      ;
+;   22.798 ;   0.095 ;    ; RE   ; 1      ; BLK_CLK_BUF_X19_Y25_N0_I5           ; BLK_CLK_BUF                  ;
+;   22.836 ;   0.038 ;    ; RE   ; 1      ; ROWCLKSEL_PREBUF_X19_Y25_N0_I5      ; ROWCLKSEL_PREBUF             ;
+;   22.874 ;   0.038 ;    ; RE   ; 1      ; ROWCLKSEL_X19_Y25_N0_I0             ; ROWCLKSEL                    ;
+;   22.874 ;   0.000 ;    ; RE   ; 1      ; GLOBAL_LOCAL_SEL_X19_Y25_N0_I0      ; GLOBAL_LOCAL_SEL             ;
+;   22.874 ;   0.000 ;    ; RE   ; 1      ; LAB_INPUT_X19_Y25_N0_I0             ; LAB_INPUT                    ;
+;   22.875 ;   0.001 ; RR ; IC   ; 1      ; FF_X19_Y25_N29                      ; u_fsm|alert_valid|clk        ;
+;   23.287 ;   0.412 ; RR ; CELL ; 1      ; FF_X19_Y25_N29                      ; modbus_fsm:u_fsm|alert_valid ;
+;   23.327 ;   0.040 ;    ;      ;        ;                                     ; clock pessimism removed      ;
+; 23.157   ; -0.170  ;    ;      ;        ;                                     ; clock uncertainty            ;
+; 23.157   ; 0.000   ;    ; uTsu ; 1      ; FF_X19_Y25_N29                      ; modbus_fsm:u_fsm|alert_valid ;
++----------+---------+----+------+--------+-------------------------------------+------------------------------+
+
+----------------------------
+; Extra Fitter Information ;
+----------------------------
+HTML report is unavailable in plain text report export.
+
+
