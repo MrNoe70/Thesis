@@ -1,0 +1,142 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  %---------------------------------------------------------------------%
+  % Start of CHAPTER 5 CONCLUSION AND RECOMMENDATIONS
+  %---------------------------------------------------------------------%
+  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+  \renewcommand{\thechapter}{\Roman{chapter}}
+  \chapter{Conclusion and Recommendations}
+      \thispagestyle{empty}
+      \renewcommand{\thechapter}{\arabic{chapter}}
+
+      This chapter presents the conclusions drawn from the study and
+      the recommendations offered to future researchers who may continue
+      or extend the work.
+
+  %---------------------------------------------------------------------%
+  \section{Summary of the Study}
+  %---------------------------------------------------------------------%
+
+      This study set out to design, implement, and evaluate a hardware-accelerated
+      Intrusion Detection System for Modbus/TCP injection attacks in power
+      grid substations. The motivation came from the observation that
+      software-based Intrusion Detection Systems show latency values in the range of tens of milliseconds,
+      which is too slow for the real-time control loops of a
+      power substation. The proposed solution was a finite state
+      machine-based detector implemented on the FPGA fabric of a
+      DE1-SoC development board. Two attack families were targeted, namely
+      function code injection and command injection. The design was developed
+      in Verilog, simulated with four testbenches, synthesized
+      using Intel Quartus Prime 18.1, and validated on real hardware
+      through both an on-board demo and a host-to-FPGA bridge mode. Traffic
+      was generated using Python scripts based on the Scapy library,
+      and the system was evaluated under three modes of operation, namely
+      all-normal, all-attack, and mixed. \hl{The measured detection latency averaged 0.107 µs (minimum 0.100 µs, maximum 
+0.120 µs), well below the target of 10 µs. The detection accuracy achieved 
+100.00\%, with precision, recall, and F1 score all at 100.00\% across 10,000 
+test packets, exceeding the target of at least 90\%.}
+  %---------------------------------------------------------------------%
+  \section{Conclusion}
+  %---------------------------------------------------------------------%
+
+      From the results presented in Chapter~4, four main
+      conclusions were drawn.
+
+      First, the results demonstrated that an FPGA-based Intrusion Detection
+      System can correctly identify both function code injection and command
+      injection attacks in Modbus/TCP traffic. The functional verification
+      performed across simulation, static timing analysis, and runtime
+      measurement on the DE1-SoC board all agreed with one another, which
+      indicates that the design behaves consistently from
+      concept to silicon. Both attack families were confirmed to be
+      detected at the type level rather than being flagged as generic
+      alarms.
+
+      Second, the detection latency of the proposed system is
+      several orders of magnitude lower than the latency reported for
+      software-based Intrusion Detection Systems in the literature. \hl{The measured detection latency averaged 0.107 µs (minimum 0.100 µs, maximum 
+0.120 µs at the 50 MHz clock), well below the 10 µs target.} This
+      result confirms that the parallel and pipelined structure of
+      an FPGA can deliver the kind of deterministic response time that a
+      power substation control loop requires.
+
+      \hl{Third, the detection accuracy of the proposed system reached 100.00\%, exceeding 
+the target of at least 90\%. Precision, recall, and F1 score were all 100.00\% 
+across the 10,000-packet mixed traffic experiment.} After the design refinements 
+described in Section 4.6 were applied, the per-packet agreement between the 
+software reference IDS and the hardware IDS was complete across the test run, 
+which provides evidence of a strong protocol-level fit between the FSM and the 
+expected behavior of a Modbus master and slave pair.
+
+      Fourth, the FPGA footprint of the proposed system is
+      small enough to leave room for future extensions on the same device.
+      From this result, the broader conclusion is drawn that FPGAs are a
+      suitable platform for industrial cybersecurity.
+
+  %---------------------------------------------------------------------%
+  \section{Recommendations}
+  %---------------------------------------------------------------------%
+
+      The recommendations are organized into two groups. The first group is
+      addressed to practitioners who may consider deploying a similar system
+      in a real substation. The second group is addressed to future
+      researchers who may build on the work described in this thesis.
+
+      \subsection{Recommendations for Practitioners}
+      For a real deployment in a substation, the following is recommended.
+      The whitelist address range should be configured to match the actual
+      coil and register layout of the SCADA system that is to be
+      protected. The default range of \texttt{0x0000} to \texttt{0x00FF}
+      used in the present study is suitable only for the laboratory
+      simulator. The detector should be placed as a passive monitor on
+      a switch with port mirroring enabled. The host-side software should
+      be configured to read the alert register frequently enough that the
+      alert latch does not overflow during a burst of malicious traffic.
+      Logging of every detected event should be enabled so that an audit
+      trail is available after an incident. The system should also be
+      paired with a perimeter firewall and should not be used as a
+      standalone defense, since its scope covers only two attack families
+      and does not provide cryptographic protection of the traffic.
+      Finally, operators should schedule regular reviews of the
+      whitelist to ensure that it remains aligned with the current address
+      layout of the SCADA system.
+
+      \subsection{Recommendations for Future Researchers}
+      For future research, several directions are recommended. The first
+      direction is the elimination of the host-to-FPGA bridge
+      transfer bottleneck observed in this study. This can be
+      achieved by connecting the network physical layer chip directly to
+      the FPGA fabric through the high-speed mezzanine connector, which
+      would remove the need to stream bytes through the HPS. The second
+      direction is the extension of the
+      attack coverage to include other Modbus families such as replay
+      attacks, response injection attacks, and slave spoofing attacks. These
+      families were declared out of scope in the present study, but they
+      remain important in real deployments. The third direction is the
+      extension of the design to other industrial
+      protocols such as DNP3, IEC 61850, and EtherNet/IP. The FSM and
+      parser scaffolding developed in this thesis can serve as a
+      starting point for those protocols. The fourth direction
+      is the application of formal verification tools to the FSM in order
+      to prove correctness mathematically rather than by directed testing.
+      The fifth direction is the integration of
+      the IDS with a security information and event management platform
+      for centralized monitoring. Power side-channel
+      analysis and resistance to denial-of-service traffic are also suggested
+      as additional topics that future researchers may explore.
+
+  %---------------------------------------------------------------------%
+  \section{Final Remarks}
+  %---------------------------------------------------------------------%
+
+      This work has shown that a small, well-scoped, and carefully
+      verified FPGA design can deliver low-latency and high-accuracy
+      detection of Modbus/TCP injection attacks that software-based
+      systems struggle to match. Power substations remain critical
+      infrastructure, and the legacy protocols that connect their devices
+      were not designed with security in mind. As the connections between
+      operational technology and information technology continue to grow,
+      the need for hardware-accelerated protection at the
+      protocol level is likely to grow with them. The design,
+      the testbenches, and the methodology described in this thesis are
+      intended to serve as a starting point for further work in this direction.

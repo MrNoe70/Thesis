@@ -1,0 +1,36 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Reported detection latency of open-source software IDS tools (Snort and Suricata). adopted from \citep {Katulic2022}}}{17}{table.caption.19}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Summary comparison of existing IDS approaches for ICS and Modbus/TCP networks.}}{18}{table.caption.20}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Byte-level mapping of Modbus/TCP frame fields used for FPGA parsing \citep {IEEE8023, Eddy2022, Alsabbagh2023}.}}{30}{table.caption.26}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Function codes and addresses used in the Modbus/TCP injection experiments.}}{35}{table.caption.27}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Traffic generator parameters used for each test category.}}{35}{table.caption.28}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Verilog testbench results summary.}}{46}{table.caption.33}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Three-tier latency summary.}}{55}{table.caption.43}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Representative per-packet log from the mixed traffic experiment.}}{56}{table.caption.45}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Confusion matrix for the mixed traffic experiment (FPGA verdict vs.\ software ground truth).}}{57}{table.caption.46}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Detection performance metrics.}}{58}{table.caption.48}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Attack type agreement between software IDS and FPGA hardware IDS.}}{60}{table.caption.49}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Parse error edge cases verified in \texttt {tb\_modbus\_ids\_top.v}.}}{61}{table.caption.51}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces FPGA resource utilization on the Cyclone V 5CSEMA5F31C6.}}{63}{table.caption.53}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Comparison of the proposed system with related works.}}{64}{table.caption.54}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.1}{\ignorespaces Avalon-MM bridge register map for the \texttt {hps\_bridge\_rx} module. Each register occupies one 32-bit word (4-byte aligned).}}{82}{table.caption.64}%
+\contentsline {table}{\numberline {D.2}{\ignorespaces Register 0 --- \texttt {CTRL} (Write-Only). Controls the frame-transfer handshake.}}{83}{table.caption.65}%
+\contentsline {table}{\numberline {D.3}{\ignorespaces Register 1 --- \texttt {DATA} (Write-Only). Holds the current frame byte for the next \texttt {data\_valid} strobe.}}{83}{table.caption.66}%
+\contentsline {table}{\numberline {D.4}{\ignorespaces Register 2 --- \texttt {STATUS} (Read-Only). Reports bridge and pipeline readiness.}}{83}{table.caption.67}%
+\contentsline {table}{\numberline {D.5}{\ignorespaces Register 3 --- \texttt {WLIST} (Write-Only). Sets the authorized Modbus address range checked by the FSM. Written once at program startup before the first frame is sent.}}{83}{table.caption.68}%
+\contentsline {table}{\numberline {D.6}{\ignorespaces Register 4 --- \texttt {ALERT\_STATUS} (Read-Only). Contains the full alert payload latched when the FSM asserts \texttt {alert\_valid}. The latch holds its value until Register~5 is written.}}{84}{table.caption.69}%
+\contentsline {table}{\numberline {D.7}{\ignorespaces Register 5 --- \texttt {ALERT\_CLR} (Write-Only). Writing any value clears the alert latch and de-asserts \texttt {alert\_pending} in Register~4.}}{84}{table.caption.70}%
+\contentsline {table}{\numberline {D.8}{\ignorespaces Register 6 --- \texttt {DET\_CYCLES} (Read-Only). Contains the 16-bit hardware cycle counter value latched at the moment the most recent \texttt {alert\_valid} pulse was asserted. Represents the FPGA detection latency in clock cycles from \texttt {rx\_eof}.}}{84}{table.caption.71}%
+\contentsline {table}{\numberline {D.9}{\ignorespaces Default register (Read-Only). Any word-address outside 0--6 returns the sentinel value \texttt {0xDEADBEEF}, used to verify correct bridge connectivity during bring-up.}}{84}{table.caption.72}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {E.1}{\ignorespaces Quartus Prime Timing Analyzer setup summary for the \texttt {CLOCK\_50} domain at the Slow 1100\,mV 85$^\circ $C corner.}}{85}{table.caption.73}%
+\contentsline {table}{\numberline {E.2}{\ignorespaces Worst-case setup path in the \texttt {CLOCK\_50} domain (Slow 1100\,mV 85$^\circ $C corner).}}{86}{table.caption.74}%
+\addvspace {10\p@ }

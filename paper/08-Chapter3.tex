@@ -1,0 +1,495 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 3 METHODOLOGY
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+s
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Methodology}
+    \thispagestyle{empty} 
+    \renewcommand{\thechapter}{\arabic{chapter}}
+    This chapter details the methodological approach used in designing, developing, and evaluating the real-time FPGA-based Intrusion 
+    Detection System (IDS) for detecting Modbus/TCP injection attacks in power grid substations. It covers the study site, research 
+    design, system and hardware architecture, traffic generation methodology, study variables, data collection procedures, measurement 
+    methods, and ethical considerations.
+
+\section{Study Site}
+     This study was conducted in a laboratory-based environment within the facilities of MSU-IIT College of Engineering. This site was 
+     selected for its accessibility to FPGA development boards, the controlled network setup required for Modbus/TCP traffic simulation, 
+     and the reduced risk of unintended disruptions compared to real-world power grid environments. The network infrastructure utilized 
+     a TP-Link TL-SG105E, a 5-port Managed Layer-2 Gigabit Ethernet Switch, which provided the Port Mirroring (SPAN) functionality 
+     essential for passive monitoring. Its hardware-based packet duplication ensured zero interference with operational traffic while 
+     delivering complete visibility to the FPGA intrusion detector. This controlled environment ensured safe testing, repeatability, and 
+     focused evaluation of system performance without exposing real industrial systems to experimental risks.
+
+\section{Research Design}
+            This study employed a developmental research design, integrating simulation and experimental evaluation. The approach was 
+            divided into four iterative phases:
+      \begin{enumerate}
+        \item \textbf{Protocol and Attack Analysis:} Analysis of Modbus/TCP communication structure and identification of command injection and function code injection attacks.
+        \item \textbf{Hardware System Development:} Design and implementation of FPGA-based IDS logic using Verilog HDL, synthesized with Intel Quartus Prime, and deployed on a DE1-SoC FPGA platform.
+        \item \textbf{Simulation and Traffic Injection:} Generation of Modbus/TCP network traffic (normal and malicious) using Python scripts built with the Scapy packet-crafting library and the standard Python \texttt{struct} module for binary Modbus encoding.
+        \item \textbf{Performance Evaluation:} Measurement of detection and accuracy.
+        
+    \end{enumerate}
+    The developmental method allows for iterative refinement and real time validation of the detection logic in a controlled laboratory setting. Specifically, 
+    results from the Performance Evaluation (Phase 4), such as false positives or detection gaps, are used to inform and launch a new design/implementation pass in 
+    the Hardware System Development phase (Phase 2), ensuring continuous refinement of the detection logic.
+    
+\section{Network Architecture}
+    The proposed FPGA-based IDS operates as a passive network monitor. Network traffic monitoring is enabled by a Managed Layer-2 
+    Gigabit Ethernet Switch with Port Mirroring 
+    (SPAN) capability. The switch is configured to mirror all traffic from the source ports (connected to SCADA 
+    Master and PLC Simulator) to a destination port where the FPGA-based IDS is attached. The network architecture, 
+    shown in Figure~\ref{fig:Network Architecture}, illustrates the flow of data from traffic generation to alert output and 
+    performance analysis.
+
+    \begin{figure}
+        	\centering
+        	\includegraphics[scale = 0.18]{images/System_Architecture.png}
+            \caption{
+        			Network architecture of the proposed IDS testbed, showing traffic generation, port-mirrored monitoring, 
+                    FPGA-based detection, and performance analysis.
+        	}
+            \label{fig:Network Architecture}
+        \end{figure}
+
+\section{Hardware Architecture}
+The core of the IDS is implemented on the DE1-SoC FPGA board. The hardware architecture is designed to leverage the parallel 
+    processing capabilities of the FPGA. The hardware architecture of the IDS is shown in Figure~\ref{fig:HardwareArch}. 
+    The system consists of three Verilog modules — \texttt{eth\_parser.v}, 
+    \texttt{modbus\_fsm.v}, and \texttt{hps\_bridge\_rx.v} — operating in a pipelined 
+    fashion within the FPGA fabric. The parser extracts Ethernet, TCP, and Modbus 
+    fields from incoming frames and passes them to the FSM via \texttt{frame\_valid}, 
+    \texttt{fc}, \texttt{addr}, and \texttt{qty} signals. The FSM performs whitelist 
+    validation and asserts \texttt{alert\_valid} along with alert metadata to the 
+    bridge module. The bridge exposes the authorized address range (\texttt{wlist\_range}) 
+    back to the FSM via the WLIST register, which is loaded at runtime by the HPS 
+    through the Avalon-MM Lightweight Bridge. Detected alerts are latched in the 
+    bridge and reported to the HPS via memory-mapped registers, and simultaneously 
+    indicated on the LEDR output of the DE1-SoC board.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/hardware_arch.png}
+    \caption{
+        Hardware architecture of the FPGA-based IDS showing the three 
+        Verilog modules, signal connections, Avalon-MM Lightweight Bridge, 
+        and HPS interface.
+    }
+    \label{fig:HardwareArch}
+    
+\end{figure}
+
+    \begin{figure}
+        	\centering
+        	\includegraphics[scale = 0.05]{images/FSM.png}
+            \caption{
+        			 Finite state machine for Modbus/TCP packet validation and injection-attack detection.
+        	}
+            \label{fig:FSM}
+        \end{figure}
+
+
+    The Finite State Machine provides the necessary control sequencing to coordinate these parallel operations, ensuring correct 
+    processing flow while maintaining the low-latency advantages of hardware acceleration. This hybrid approach enables the 
+    system to process one packet per clock cycle in optimal conditions while performing all security checks in parallel. 
+    As shown in Figure~\ref{fig:FSM}, the FSM operates through the following sequential states:
+    
+    \begin{itemize}
+        \item \textbf{IDLE: }System awaits network packets. Continuous monitoring state. If ethernet frame detected go to parse ethernet. 
+        \item \textbf{Parse Ethernet: }Confirms IPv4 protocol then go to parse tcp, otherwise the FSM returns to IDLE.
+        \item \textbf{Parse TCP: }Extracts TCP header. The key check here is for destination port 502 (Modbus). If not port 502, the FSM  returns to IDLE.
+        \item \textbf{Extract Modbus Fields: }Extracts the core Modbus fields: Unit ID, Function Code, and data address. If invalid Modbus, the FSM returns to IDLE.
+        \item \textbf{Validate Function Code: }The first critical security check. Compares the extracted function code against the whitelist. Triggered and go to 
+        log alert if an unauthorized or non-existent function code is detected. For all other function codes other than write function code the FSM bypasses this 
+        state and returns directly to IDLE after successful Function Code Validation.
+        \item \textbf{Validate Address: }For write commands, checks if the target address is within authorized ranges. If it is valid or authorized ranges return to IDLE, otherwise go to log alert.
+        \item \textbf{Log Alert: }Log the type of attack detected before returning to IDLE.
+    \end{itemize}
+
+    The seven states shown in Figure~\ref{fig:FSM} represent the complete conceptual detection flow. 
+    In the hardware implementation, the three parsing stages (Parse Ethernet, Parse TCP, and Extract Modbus Fields) are carried out by 
+    the parser module (\texttt{eth\_parser.v}), which extracts the required fields as each frame byte arrives, while the synthesized 
+    detection FSM (\texttt{modbus\_fsm.v}) implements the four core states that perform the security checks, namely IDLE, Validate 
+    Function Code, Validate Address, and Log Alert. This separation places the parsing and the detection logic in dedicated modules 
+    while preserving the same overall processing order.
+
+    The FSM transitions are formally described in Algorithm~\ref{alg:fsmstates}.
+
+    \begin{algorithm}
+        \caption{Modbus IDS Finite State Machine Transitions}
+        \label{alg:fsmstates}
+
+        \KwData{Latched function code $r_{fc}$, address $r_{addr}$, quantity $r_{val}$; whitelist range $[A_{start}, A_{end}]$}
+        \KwResult{Next FSM state and $alert\_valid$ output}
+
+        \uIf{state = $S_{IDLE}$}{
+            \If{$frame\_valid$ asserted}{
+                Latch $r_{fc}$, $r_{addr}$, $r_{val}$\;
+                state $\leftarrow$ $S_{VALIDATE\_FC}$\;
+            }
+        }
+        \uElseIf{state = $S_{VALIDATE\_FC}$}{
+            \uIf{$r_{fc}$ not in whitelist}{
+                state $\leftarrow$ $S_{LOG\_ALERT}$ \tcp*{FC injection}
+            }
+            \uElseIf{$r_{fc}$ is a write code}{
+                state $\leftarrow$ $S_{VALIDATE\_ADDR}$\;
+            }
+            \Else{
+                state $\leftarrow$ $S_{IDLE}$ \tcp*{valid read}
+            }
+        }
+        \uElseIf{state = $S_{VALIDATE\_ADDR}$}{
+            \uIf{$r_{addr}$ outside $[A_{start}, A_{end}]$ \textbf{or} multi-write overflow}{
+                state $\leftarrow$ $S_{LOG\_ALERT}$ \tcp*{CMD injection}
+            }
+            \Else{
+                state $\leftarrow$ $S_{IDLE}$\;
+            }
+        }
+        \Else{
+            $alert\_valid \leftarrow 1$\;
+            state $\leftarrow$ $S_{IDLE}$\;
+        }
+    \end{algorithm}
+
+    The address whitelist range used by the Validate Address state, spanning 
+\texttt{0x0000} to \texttt{0x00FF}, warrants explicit justification, as it 
+constitutes a configurable security policy rather than a property of the 
+Modbus protocol itself. The Modbus data address field is a 16-bit value 
+permitting any address from \texttt{0x0000} to \texttt{0xFFFF}; consequently, 
+a write request targeting an address such as \texttt{0x0200} is structurally 
+valid Modbus/TCP traffic and cannot be rejected on protocol-conformance grounds 
+alone. This is precisely what makes command injection difficult to detect using 
+conventional protocol-validation filters, as demonstrated by \citet{Alsabbagh2023}, 
+who showed that an attacker can inject false commands using valid function codes 
+and addresses while maintaining seemingly normal behavior on the HMI interface. 
+The whitelist therefore encodes an additional layer of policy: it represents the 
+bounded set of coil and holding-register addresses that the legitimate SCADA 
+process is authorized to access on the protected device. Under this model, any 
+write directed outside the authorized range has no legitimate operational basis 
+and is classified as a command injection attempt. The range 
+\texttt{0x0000}--\texttt{0x00FF}, comprising 256 addresses, was selected to 
+model the register map of the emulated PLC used in this study; it is not fixed 
+in hardware but is loaded into the FPGA at runtime by the HPS through the 
+\texttt{WLIST} register, allowing the authorized range to be reconfigured to 
+match the documented memory map of any target device in an operational deployment.
+
+\subsection{Modbus/TCP Frame Structure and Byte Mapping for FPGA Parsing}
+The byte offsets identified in Table \ref{tab:mapping} directly correspond to the inputs of the Finite State Machine shown in 
+Figure \ref{fig:FSM}. Each FSM state consumes specific bytes from the incoming frame to determine protocol validity and detect 
+injection attacks in real time. The byte positions are derived from the standard Ethernet IEEE 802.3 frame structure \citep{IEEE8023}, 
+the IPv4 header format defined in RFC~791 , the TCP header format defined in RFC~9293 \citep{Eddy2022}, and the Modbus Application 
+Protocol Specification  \citet{Alsabbagh2023}. All offsets assume a standard 14-byte Ethernet header, a 20-byte IPv4 header 
+(IHL\,=\,5, no options), and a 20-byte TCP header (Data Offset\,=\,5, no options). The complete byte 
+layout of a standard Modbus/TCP frame, with each field's offset, 
+is shown in Figure~\ref{fig:modbus_packet}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/ModbusTCP_packet_frame_structure.png}
+    \caption{
+        \texttt{ModbusTCP\_packet\_frame\_structure} }
+    
+    \label{fig:modbus_packet}
+    
+\end{figure}
+
+
+
+\begin{table}
+    \caption{Byte-level mapping of Modbus/TCP frame fields used for FPGA parsing \citep{IEEE8023, Eddy2022, Alsabbagh2023}.}
+    \label{tab:mapping}
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l c X c X}
+        \hline
+        \textbf{Layer} & \textbf{Offset} & \textbf{Field} & \textbf{Size (B)} & \textbf{FPGA Purpose} \\
+        \hline
+        Ethernet & 12--13 & EtherType (0x0800)   & 2 & Identify IPv4 \\
+        IPv4     & 23     & Protocol (0x06)       & 1 & Identify TCP \\
+        TCP      & 36--37 & Destination Port (502) & 2 & Identify Modbus/TCP \\
+        MBAP     & 54--55 & Transaction ID        & 2 & Not parsed (reserved) \\
+        MBAP     & 56--57 & Protocol ID (0x0000)  & 2 & Confirm Modbus/TCP \\
+        MBAP     & 58--59 & Length                & 2 & Not parsed \\
+        MBAP     & 60     & Unit ID               & 1 & Logging \\
+        PDU      & 61     & Function Code         & 1 & FC Validation \\
+        PDU      & 62--63 & Start Address         & 2 & Command Validation \\
+        PDU      & 64--65 & Quantity              & 2 & Address Range Check \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+        % \begin{figure}
+        % 	\centering
+        % 	\includegraphics[scale = 0.98]{images/frame.png}
+        %     \caption{
+        % 			Byte structure of a Modbus/TCP frame showing the field offsets parsed by the FPGA.
+        % 	}
+        %     \label{fig:frame}
+        % \end{figure}
+\section{Study Variables}
+The study focused on three types of variables: Independent Variables, Dependent Variables, and Controlled Variables. Each variable is 
+defined below in terms of how it was operationalized, measured, or held constant during the experiments.
+
+    \subsection{Independent Variables}
+    The independent variable in this study was the type of network packet injected into the simulated Modbus/TCP environment. Two categories of packets were used.
+    
+    Normal Modbus/TCP traffic refers to packets that contained valid function codes 
+drawn from the authorized whitelist, which comprises the eleven function codes FC 01, 02, 03, 04, 05, 06, 07, 08, 0F, 10, and 18, and target
+addresses within the authorized whitelist range of \texttt{0x0000} to 
+\texttt{0x00FF}. These packets were generated by the \texttt{normal\_traffic.py} 
+script and represented the baseline behavior of a legitimate SCADA master 
+communicating with a PLC slave. They served as the negative class in the 
+evaluation, meaning that a correctly functioning IDS should produce no alert for 
+these packets.
+
+Malicious packets refer to packets that were deliberately crafted to trigger the 
+two attack types under study. The first sub-category, function code injection 
+packets, contained invalid or unsupported function codes such as \texttt{0x99}, 
+\texttt{0xAB}, \texttt{0xFF}, \texttt{0x20}, \texttt{0x7F}, and \texttt{0x90}, 
+which are not defined in the Modbus standard and were generated by the 
+\texttt{fc\_inject.py} script. The second sub-category, command injection packets, 
+contained valid write function codes such as \texttt{0x05}, \texttt{0x06}, and 
+\texttt{0x0F} but with destination addresses or quantities that fell outside the 
+authorized whitelist range, generated by the \texttt{cmd\_inject.py} script. Both 
+sub-categories were combined with normal traffic in configurable proportions using 
+the \texttt{mixed\_traffic.py} script to simulate a realistic traffic environment 
+during the main accuracy experiment.
+
+
+    \subsection{Dependent Variables}
+    The dependent variables were the measurable outputs of the FPGA-based IDS that 
+were used to evaluate its performance. Two dependent variables were defined.
+
+Detection accuracy refers to the ability of the FPGA-based IDS to correctly 
+classify each incoming packet as either normal or malicious. It was measured 
+across 10{,}000 test packets in the mixed traffic experiment by comparing the hardware
+classification produced by the FPGA against the software ground truth produced by 
+the reference classifier implemented in \texttt{hps\_eth\_bridge.c}. The software 
+classifier applied the same whitelist and the same set of valid function codes as 
+the FPGA logic, so it served as the authoritative label for each packet. From the 
+resulting classifications, four counts were recorded: true positives, true 
+negatives, false positives, and false negatives. These counts were used to compute 
+accuracy, precision, recall, and F1 score as described in Section~3.8.1.
+
+Detection latency refers to the time elapsed between the arrival of the last byte 
+of a Modbus/TCP frame at the FPGA and the moment the detection pipeline asserted 
+the \texttt{alert\_valid} signal. It was measured using three independent methods 
+to allow cross-validation. The first method was static timing analysis, in which 
+the number of clock cycles from \texttt{rx\_eof} to \texttt{alert\_valid} was 
+counted directly from the FSM state diagram and converted to time using the 
+50~MHz clock period of 20~ns. The second method was a hardware cycle counter 
+implemented inside the \texttt{hps\_bridge\_rx} module, which was initialized to 
+one on \texttt{rx\_eof} and latched when \texttt{alert\_valid} was asserted, 
+giving the exact cycle distance for each alert event. The latched value was read 
+by the HPS through register six of the bridge after each detected packet. The 
+third method was wall-clock measurement using the \texttt{clock\_gettime} function 
+with the \texttt{CLOCK\_MONOTONIC} source on the HPS, which recorded the total 
+time from the start of the bridge transfer to the moment the HPS confirmed bridge 
+reported separately from the FPGA detection latency itself.
+
+    \subsection{Controlled Variables}
+    Controlled variables were the factors held constant throughout all experiments to ensure that any observed differences in the 
+    dependent variables could be attributed solely to the type of network packet and not to other environmental factors.
+
+Simulation traffic volume refers to the total number of packets sent during each test run and the inter-packet delay between successive 
+transmissions. Both were fixed through command-line arguments passed to the traffic generation scripts. In the main accuracy experiment, 
+10{,}000 packets were sent with a fixed inter-packet delay of 0.1~second between packets. This rate was chosen to ensure that each 
+packet completed its full journey through the bridge and the detection pipeline before the next packet arrived, preventing pipeline 
+overlap from affecting the measurements.
+
+Network topology refers to the physical and logical arrangement of the test network. Throughout all experiments, the network consisted 
+of exactly two host computers connected to a single TP-Link TL-SG105E managed switch with port mirroring enabled. One host was 
+designated as the SCADA master and ran the Python traffic generation scripts. The other host was designated as the PLC slave and 
+ran the Modbus slave simulator. The FPGA detector was connected to the mirror port of the switch and operated in passive mode 
+throughout all experiments, meaning it received copies of all traffic without transmitting onto the network.
+
+FPGA hardware platform refers to the specific development board and clock configuration used for all experiments. The DE1-SoC board 
+containing the Altera Cyclone V FPGA with part number 5CSEMA5F31C6 was used exclusively throughout the study. The FPGA fabric was 
+clocked at 50 MHz for all runs. No changes to the hardware platform, the synthesized bitstream, or the clock frequency were made 
+between test sessions, ensuring that all latency and accuracy measurements were collected under identical hardware conditions.
+
+Packet structure refers to the format of the Modbus/TCP frames generated by the traffic scripts. All packets were constructed 
+according to the standard Modbus/TCP frame structure defined in the protocol specification, with a fixed 14-byte Ethernet header, a 
+20-byte IPv4 header, a 20-byte TCP header, a 7-byte Modbus Application Protocol header, and a protocol data unit of varying length 
+depending on the function code. The destination IP address was fixed at 192.168.1.50 and the destination port was fixed at 502 for 
+all packets. These values matched the configuration of the FPGA whitelist and the software reference classifier, ensuring consistent 
+and repeatable parsing behavior across all test runs.
+
+\section{Traffic Generation}
+
+Three categories of network traffic were generated for the evaluation. The parameters 
+for each script are summarized in Table~\ref{tab:trafficparams}.
+
+The first category, produced using \texttt{normal\_traffic.py}, consisted of legitimate 
+Modbus read and write requests targeting addresses within the authorized range of 
+\texttt{0x0000} to \texttt{0x00FF}. The second category, produced by 
+\texttt{fc\_inject.py}, contained packets with invalid function codes not part of the 
+Modbus standard. The third category, produced by \texttt{cmd\_inject.py}, contained 
+legitimate write function codes with destination addresses or quantities that fell 
+outside the authorized range. A fourth script, named \texttt{mixed\_traffic.py}, 
+combined all three categories using configurable weights so that the system could be 
+tested under a realistic mix of benign and malicious activity. For each test, the 
+number of packets, the delay between packets, and the weighting between the three 
+traffic types were set through command-line arguments. The specific function codes 
+and address ranges for each category are listed in Table~\ref{tab:fc_addr}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Function codes and addresses used in the Modbus/TCP injection experiments.}
+    \label{tab:fc_addr}
+    \small
+    \begin{tabular}{l l l}
+        \hline
+        \textbf{Traffic Type} & \textbf{Function Codes} & \textbf{Address Range} \\
+        \hline
+        Normal traffic  
+        & FC 0x01, 0x02, 0x03, 0x04, 
+        & 0x0000 -- 0x00FF \\
+        & 0x05, 0x06, 0x07, 0x08, 0x0F, 0x10, 0x18 & (authorized whitelist) \\
+        \hline
+        FC injection    
+        & FC 0x99, 0xAB, 0xFF, 0x20, 0x7F, 0x90     
+        & N/A \\
+        & (invalid / unsupported codes) & \\
+        \hline
+        CMD injection   
+        & FC 0x05, 0x06, 0x0F                        
+        & Outside 0x0000 -- 0x00FF \\
+        & (valid write codes) & (unauthorized range) \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+        \centering
+        \caption{Traffic generator parameters used for each test category.}
+        \label{tab:trafficparams}
+        \small
+        \begin{tabular}{lccp{5cm}}
+            \hline
+            \textbf{Script} & \textbf{Count} & \textbf{Delay}  \\
+            \hline
+            \texttt{normal\_traffic.py} & 100 & 0.1~s  \\
+            \texttt{fc\_inject.py}      & 100 & 0.1~s \\
+            \texttt{cmd\_inject.py}     & 100 & 0.1~s  \\
+            \texttt{mixed\_traffic.py}  & 10{,}000 & 0.1~s  \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    The execution logic of the main evaluation script is in Figure~\ref{fig:flow-mixed}. The \texttt{mixed\_traffic.py} 
+    script seeds a pseudo-random number generator with a fixed value to ensure reproducibility, then enters a loop of $N$ iterations. 
+    At each step, a weighted random draw selects the packet class: Normal (60\%), FC Injection (20\%), or Command Injection (20\%). 
+    Normal packets use function codes from the authorized whitelist and addresses within \texttt{0x0000}--\texttt{0x00FF}; FC injection 
+    packets draw from a pool of invalid function codes; command injection packets use valid write codes paired with unauthorized 
+    addresses or overflow quantities. The configurable \texttt{--seed} argument allows any run to be replayed exactly. Execution 
+    flowcharts for the individual scripts (\texttt{normal\_traffic.py}, \texttt{fc\_inject.py}, and \texttt{cmd\_inject.py}) are 
+    provided in Appendix~F, Figures~F.1 through~F.3.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.98\textwidth]{appendices/appendix_E/mixed_traffic_flowchart.png}
+        \caption{Execution flowchart for \texttt{mixed\_traffic.py}.
+                 After seeding the PRNG and prompting the operator,
+                 the script enters a loop of $N$ iterations. A
+                 weighted random draw selects the packet class at
+                 each step: Normal (60\%), FC Injection (20\%), or
+                 Command Injection (20\%). Normal packets target
+                 addresses within \texttt{0x0000}--\texttt{0x00FF};
+                 FC injection packets use a random invalid function
+                 code from the pool; command injection packets use
+                 an unauthorized address or an overflow write
+                 quantity. A fixed \texttt{--seed} enables
+                 reproducible runs. A per-class count summary is
+                 printed upon completion.}
+        \label{fig:flow-mixed}
+    \end{figure}
+
+\section{Data Collection}
+ \subsection{Primary Data}
+    Primary data was collected directly from the FPGA-based IDS and the associated simulation environments. This included real-time 
+    packet logs capturing all normal and malicious Modbus/TCP traffic analyzed by the FPGA, detection alerts generated by the FPGA upon 
+    identification of command injection or function code injection attacks, performance metrics from Intel Quartus Prime including 
+    timing reports and lookup table usage, confusion matrix data consisting of counts of true positives, true negatives, false positives, 
+    and false negatives, and latency measurements obtained using FPGA onboard counters and validated through Quartus timing analysis.
+
+    \subsection{Secondary Data}
+    Secondary data sources included research literature on Modbus/TCP vulnerabilities, MITRE ATT\&CK ICS documentation on typical 
+    Modbus injection attack patterns, related prior works on FPGA-based Intrusion Detection Systems, and the standard Modbus/TCP 
+    protocol specification.
+    
+    \subsection{Data Collection Procedures}
+    The following steps outline the procedure for collecting primary and secondary data in this study:
+    \begin{enumerate}
+        \item A simulated Modbus/TCP environment was established using the Scapy library together with the standard Python \texttt{socket} and \texttt{struct} modules to model client-server communications.
+        \item The FPGA-based Intrusion Detection System was developed using Verilog HDL, synthesized in Intel Quartus Prime, and deployed onto a DE1-SoC FPGA board
+        \item A passive packet mirroring setup was used to forward Modbus/TCP traffic to the FPGA without disrupting normal communication flows.
+        \item Custom Python scripts generated both normal and malicious traffic, simulating command injection and function code injection attacks.
+        \item The FPGA's real-time detection outputs, including packet classification logs and intrusion alerts, were collected and recorded.
+        \item Detection accuracy was validated by comparing FPGA outputs against software-derived reference labels produced by a classifier implemented in \texttt{hps\_eth\_bridge.c}, constructing confusion matrices, and measuring true positives, false positives, true negatives, and false negatives.
+        \item All collected data was organized systematically for further analysis and visualization.
+    \end{enumerate}
+
+    \section{Data Management and Analysis}
+    The system aims to achieve 10 µs detection latency and at least 90\% detection accuracy under controlled simulation. 
+    These benchmarks are based on comparative studies showing that software-based IDS (e.g., Snort, Suricata) exhibit latencies in the range of 32–81 ms, 
+    whereas FPGA-based detectors in SCADA systems have demonstrated microsecond-level responses \citep{PhamQuoc2023}.
+    Data was systematically organized and analyzed using the following techniques:
+
+    \subsection{Detection Accuracy}
+    Detection accuracy was measured by comparing the FPGA alert outputs against known labels (normal or malicious) using the formula:
+    \[
+\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}
+\]
+
+where TP = true positives, TN = true negatives, FP = false positives, FN = false negatives. Precision, recall, and F1 score were 
+additionally computed to provide a complete characterization of detection performance.
+
+    \subsection{Latency Measurement}
+    Detection latency was measured through three independent methods to enable cross-validation of results. 
+    The first method derived latency from static timing analysis of the FSM state diagram, counting clock cycles 
+    from \texttt{rx\_eof} to \texttt{alert\_valid}
+    and converting to time using the 50 MHz clock period. The second method used a hardware cycle counter implemented inside the 
+    \texttt{hps\_bridge\_rx module}. The counter was initialized upon receipt of \texttt{rx\_eof} and latched at the assertion of 
+    \texttt{alert\_valid}, recording the exact number of clock cycles elapsed for each alert event. The measurement procedure is 
+    described in Algorithm~\ref{alg:bridgetransfer}.
+
+    \begin{algorithm}
+        \caption{Bridge Transfer Latency Measurement}
+        \label{alg:bridgetransfer}
+
+        \KwData{Frame byte array $F$ of length $L$, bridge register array $reg$}
+        \KwResult{Bridge transfer time $\Delta t$ in nanoseconds}
+
+        Read monotonic clock $t_1$\;
+        $reg[0] \leftarrow \texttt{0x1}$ \tcp*{Assert frame\_start}
+        \For{$i \leftarrow 0$ \KwTo $L - 2$}{
+            $reg[1] \leftarrow F[i]$ \tcp*{Write data byte}
+            $reg[0] \leftarrow \texttt{0x4}$ \tcp*{Assert data\_valid}
+        }
+        $reg[1] \leftarrow F[L - 1]$ \tcp*{Last data byte}
+        $reg[0] \leftarrow \texttt{0x6}$ \tcp*{Assert data\_valid and frame\_end}
+        $timeout \leftarrow 100000$\;
+        \While{$reg[2]$ bit~0 is clear \textbf{and} $timeout > 0$}{
+            $timeout \leftarrow timeout - 1$\;
+        }
+        Read monotonic clock $t_2$\;
+        $\Delta t \leftarrow t_2 - t_1$\;
+    \end{algorithm}
+
+    The third method used wall-clock measurement via the \texttt{clock\_gettime} function with the CLOCK\_MONOTONIC source on the HPS, which recorded the total time from the start of the bridge transfer to the moment
+the HPS confirmed bridge reported separately from the FPGA detection latency
+itself.
+
+
+\section{Ethical Consideration}
+This study adheres to ethical standards in engineering research. No personal or sensitive data was collected, as all experiments 
+relied exclusively on simulated network traffic. All experiments were conducted within a closed laboratory environment, ensuring 
+no impact on operational power grid systems or real-world industrial control infrastructures. All generated attack traffic was 
+strictly confined to the test environment and was not propagated beyond the simulation laboratory. Findings were reported transparently, 
+and all tools and scripts developed during the study were properly documented and credited. As no human subjects were involved, formal 
+ethical clearance was not required; however, responsible research practices were observed throughout the conduct of the study.

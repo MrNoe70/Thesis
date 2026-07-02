@@ -1,0 +1,787 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 4 RESULTS AND DISCUSSION
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Results and Discussion}
+    \thispagestyle{empty}
+    \renewcommand{\thechapter}{\arabic{chapter}}
+    This chapter presents the results obtained from testing and evaluating the proposed FPGA-based Intrusion Detection System (IDS). The results were gathered from three groups of experiments. The first group covered functional verification through simulation and on-board testing. The second group focused on measuring detection latency at both the static and the runtime levels. The third group evaluated the accuracy of detection using a controlled mix of normal and malicious Modbus traffic. The findings are interpreted with reference to the latency and accuracy targets defined for the study. This chapter also includes the resource utilization report, a comparison with related work, a discussion of the key design decisions, and the limitations of the experimental setup.
+
+% %---------------------------------------------------------------------%
+% \section{Experimental Setup}
+% %---------------------------------------------------------------------%
+
+
+
+%     \subsection{Software Environment}
+%     The hardware design was synthesized using Intel Quartus Prime 18.1, and timing analysis was performed with the same toolchain. The HPS-side program, named \texttt{hps\_eth\_bridge.c}, was compiled with the GNU C compiler using the optimization flag set to level two, and it was linked against the real-time library through the option \texttt{-lrt}. The traffic generation scripts were written in Python and used the Scapy library for packet construction and transmission. The standard \texttt{struct} module of Python was also used for binary encoding of Modbus protocol data units. Test runs were repeated with fixed random seeds when needed so that the same packet sequence could be reproduced for validation. Each test session began by launching the HPS program in one of three modes, named normal mode, attack mode, and mixed mode. The corresponding Python script was then run on the source host computer.
+
+%     \begin{table}[htbp]
+%         \centering
+%         \caption{Software tools and versions used in the study.}
+%         \label{tab:software}
+%         \begin{tabular}{lll}
+%             \hline
+%             \textbf{Tool} & \textbf{Version} & \textbf{Purpose} \\
+%             \hline
+%             Intel Quartus Prime & 18.1 & FPGA synthesis and timing analysis \\
+%             GNU C Compiler (gcc) & 10.2.0 & HPS program compilation \\
+%             Python & 3.11.9 & Traffic generation scripts \\
+%             Scapy & 2.6.0 & Packet construction and transmission \\
+%             ModelSim / Questa & 10.5b & Verilog simulation \\
+%             \hline
+%         \end{tabular}
+%     \end{table}
+
+    
+    
+%     \subsection{Measurement Methodology}
+%     Three latency-related quantities were recorded during the experiments. The first quantity is the host-to-FPGA bridge transfer latency, which was measured on the HPS using the \texttt{clock\_gettime} function with the \texttt{CLOCK\_MONOTONIC} source. The second quantity is the FPGA detection latency derived from static timing analysis, which was computed from the state diagram of the finite state machine. The third quantity is the FPGA detection latency measured at runtime through a 16-bit counter added inside the \texttt{hps\_bridge\_rx} module. The counter is reset by the \texttt{rx\_eof} signal and latched when \texttt{alert\_valid} is asserted. The HPS reads the latched value through register six of the bridge. The bridge transfer measurement procedure is summarized in Algorithm~\ref{alg:bridgetransfer}.
+
+%     \begin{algorithm}
+%         \caption{Bridge Transfer Latency Measurement}
+%         \label{alg:bridgetransfer}
+
+%         \KwData{Frame byte array $F$ of length $L$, bridge register array $reg$}
+%         \KwResult{Bridge transfer time $\Delta t$ in nanoseconds}
+
+%         Read monotonic clock $t_1$\;
+%         $reg[0] \leftarrow \texttt{0x1}$ \tcp*{Assert frame\_start}
+%         \For{$i \leftarrow 0$ \KwTo $L - 2$}{
+%             $reg[1] \leftarrow F[i]$ \tcp*{Write data byte}
+%             $reg[0] \leftarrow \texttt{0x4}$ \tcp*{Assert data\_valid}
+%         }
+%         $reg[1] \leftarrow F[L - 1]$ \tcp*{Last data byte}
+%         $reg[0] \leftarrow \texttt{0x6}$ \tcp*{Assert data\_valid and frame\_end}
+%         $timeout \leftarrow 100000$\;
+%         \While{$reg[2]$ bit~0 is clear \textbf{and} $timeout > 0$}{
+%             $timeout \leftarrow timeout - 1$\;
+%         }
+%         Read monotonic clock $t_2$\;
+%         $\Delta t \leftarrow t_2 - t_1$\;
+%     \end{algorithm}
+
+%     The bridge transfer time was computed as the difference between $t_2$ and $t_1$, expressed in nanoseconds. The runtime detection counter was read separately for every alert event, while the static analysis value was treated as a fixed reference derived from the design.
+
+  %---------------------------------------------------------------------%
+  \section{Functional Verification}
+  \label{sec:funcverif}
+  %---------------------------------------------------------------------%
+
+      \subsection{Simulation Results}
+      Before the design was loaded onto the FPGA, it was tested using four
+      Verilog testbenches. Each testbench checks one part of the pipeline,
+      and the fourth one tests the whole design together so that the parser,
+      the FSM, and the bridge all run as one unit. Every testbench checks
+      its own results: it compares the value it sees against the value it
+      expects, prints a \texttt{[PASS]} or \texttt{[FAIL]} line for each
+      check, and counts the passes and fails. At the end, it prints a
+      summary line that shows the total number of passes and fails. These
+      summary lines serve as the proof that each testbench passed. The full
+      console logs for all four testbenches are collected in
+      Appendix~\ref{ap:simlogs} and are referenced individually below.
+
+      The first testbench, \texttt{tb\_eth\_parser.v}, tests the parser. A
+      correct Modbus/TCP frame was sent, and the parser was checked to
+      confirm that it pulled out the right unit identifier, function code,
+      data address, and data value. Bad frames were then sent, including a
+      non-IPv4 frame, a non-TCP frame, a frame on a port other than 502, and
+      a frame with a wrong Modbus protocol identifier. For each bad frame,
+      the parser was checked to confirm that it set the \texttt{parse\_error}
+      flag and kept the \texttt{is\_modbus} signal low. Two valid frames were
+      also sent one after the other to make sure the parser did not carry
+      state from one frame to the next. 
+
+      The second testbench, \texttt{tb\_modbus\_fsm.v}, tests the finite
+      state machine. Fifteen directed cases were run. They covered a valid
+      read code, an invalid function code, a valid write inside the whitelist, a
+      write to an address above the whitelist, a multi-register write that
+      starts inside the whitelist, a write below a changed whitelist start, a
+      multi-coil overflow attack, a write that lands exactly on the upper
+      boundary, a write one address past the boundary, a write with a zero
+      quantity, writes at the lower and upper boundary, and a race test that
+      changes the function code input one cycle after \texttt{frame\_valid}
+      to confirm the FSM uses its saved copy. The FSM was checked to confirm
+      that it raised a function code alert only for invalid codes, raised a
+      command injection alert only for out-of-range and overflow writes, and
+      reported the offending code and address. 
+
+      Figure~\ref{fig:wave-overflow} presents the ModelSim simulation waveform for a 
+representative command injection scenario. The probe shows \texttt{probe\_fc = 0x06} 
+(Write Single Register), which is a valid function code, paired with 
+\texttt{probe\_addr = 0x0300}, which falls outside the authorized whitelist range 
+(\texttt{0x0000}--\texttt{0x00FF}). The FSM state signal \texttt{probe\_fsm\_state} traverses all four states in 
+sequence: $0 \rightarrow 1 \rightarrow 2 \rightarrow 3 \rightarrow 0$, 
+corresponding to \texttt{S\_IDLE} $\rightarrow$ \texttt{S\_VALIDATE\_FC} 
+$\rightarrow$ \texttt{S\_VALIDATE\_ADDR} $\rightarrow$ \texttt{S\_LOG\_ALERT} 
+$\rightarrow$ \texttt{S\_IDLE}.
+
+This four-cycle path confirms that the address range check in \texttt{S\_VALIDATE\_ADDR} 
+correctly triggered the alert. \texttt{alert\_cmd\_injection} asserts high and 
+\texttt{probe\_alert\_valid} pulses for one clock cycle, while 
+\texttt{alert\_fc\_injection} remains low, confirming no false positive on the 
+function code check. Complete waveforms for all tested scenarios, including valid 
+traffic and function code injection, are provided in Appendix~B.
+
+      \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.98\textwidth]{appendices/appendix_B/overflow.png}
+        \caption{ModelSim simulation waveform for a Command Injection
+                 attack. \texttt{probe\_fc}\,=\,\texttt{0x06}
+                 (Write Single Register) is a valid function code, but
+                 \texttt{probe\_addr}\,=\,\texttt{0x0300} falls outside
+                 the authorized whitelist range
+                 (\texttt{0x0000}--\texttt{0x00FF}).
+                 \texttt{probe\_fsm\_state} traverses all four states:
+                 \textbf{0\,$\to$\,1\,$\to$\,2\,$\to$\,3\,$\to$\,0}
+                 (S\_IDLE $\to$ S\_VALIDATE\_FC $\to$
+                 S\_VALIDATE\_ADDR $\to$ S\_LOG\_ALERT $\to$ S\_IDLE),
+                 confirming that the address range check in
+                 S\_VALIDATE\_ADDR triggered the alert.
+                 \texttt{alert\_cmd\_injection} asserts high and
+                 \texttt{probe\_alert\_valid} pulses for one clock
+                 cycle. \texttt{alert\_fc\_injection} remains low.
+                 FSM state encoding: 0\,=\,S\_IDLE,
+                 1\,=\,S\_VALIDATE\_FC, 2\,=\,S\_VALIDATE\_ADDR,
+                 3\,=\,S\_LOG\_ALERT.}
+        \label{fig:wave-overflow}
+    \end{figure}
+
+
+      The third testbench, \texttt{tb\_hps\_bridge\_rx.v}, tests the bridge
+      module. The cases covered the bridge-ready state after reset, writing
+      the whitelist range through register three, the start-of-frame pulse
+      from control word \texttt{0x1}, the data bytes from control word
+      \texttt{0x4}, the end-of-frame pulse from control word \texttt{0x6},
+      the bridge becoming ready again after the last byte, the latching of
+      two alerts in a row, the clearing of an alert through register five,
+      reading the \texttt{STATUS} register, reading the detection-cycle
+      counter through register six, and reading an unused index that
+      returns the \texttt{0xDEADBEEF} value. 
+
+    The fourth testbench, \texttt{tb\_modbus\_ids\_top.v}, tests the whole
+      design. Thirty-four cases were run that drive the design through the
+      Avalon-MM interface. The cases covered four valid read codes, four
+      valid writes to whitelisted addresses, four writes to out-of-range
+      addresses, five invalid function codes, four non-Modbus frames that
+      should set \texttt{parse\_error} without an alert, two cases for alert
+      latch and clear through \texttt{SW[0]}, two register read cases for the
+      \texttt{STATUS} and \texttt{ALERT\_STATUS} words, three cases that
+      change the whitelist at run time, two back-to-back frame cases, a
+      multi-write overflow attack, a write with a zero quantity, a read of
+      the \texttt{DET\_CYCLES} counter, and a recovery case where a bad frame
+      is followed by a valid one.
+      Figure~\ref{fig:modbus_ids_top} shows a representative portion of the testbench output, covering TC09 through TC17.
+
+      \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.98\textwidth]{appendices/appendix_C/modbus_ids_top.png}
+        \caption{Console output of the full-system testbench \texttt{(tb\_modbus\_ids\_top.v)}, showing a representative subset of the 34 directed test cases (TC09–TC17). 
+        Each entry shows the input function code and address, the expected alert outputs, and the actual outputs. All expected and actual values match, confirming 
+        correct end-to-end detection of both command injection and function code injection attacks through the Avalon-MM interface.}
+        \label{fig:modbus_ids_top}
+    \end{figure}
+
+      \begin{table}[htbp]
+          \centering
+          \caption{Verilog testbench results summary.}
+          \label{tab:tbresults}
+          \small
+          \begin{tabular}{llcc}
+              \hline
+              \textbf{Testbench} & \textbf{Test Category} & \textbf{Pass} & \textbf{Fail} \\
+              \hline
+              \texttt{tb\_eth\_parser.v}      & Valid Modbus frame parsing       & 7  & 0 \\
+                                              & Non-Modbus frame detection       & 8  & 0 \\
+                                              & Back-to-back valid frames        & 8  & 0 \\
+              \hline
+              \texttt{tb\_modbus\_fsm.v}      & Read FC pass-through             & 3  & 0 \\
+                                              & FC whitelist (FC injection)      & 6  & 0 \\
+                                              & Whitelisted writes               & 4  & 0 \\
+                                              & Address range (CMD injection)    & 8  & 0 \\
+                                              & Multi-write overflow / qty=0     & 5  & 0 \\
+                                              & Latched-FC race protection       & 3  & 0 \\
+              \hline
+              \texttt{tb\_hps\_bridge\_rx.v}  & Reset / whitelist write          & 3  & 0 \\
+                                              & SOF / data / EOF handshake       & 9  & 0 \\
+                                              & Alert latch and clear            & 10 & 0 \\
+                                              & STATUS / DET\_CYCLES / default   & 8  & 0 \\
+              \hline
+              \texttt{tb\_modbus\_ids\_top.v} & Legitimate reads (TC01--04)      & 4  & 0 \\
+                                              & Whitelisted writes (TC05--08)    & 4  & 0 \\
+                                              & CMD injection (TC09--12)         & 4  & 0 \\
+                                              & FC injection (TC13--17)          & 5  & 0 \\
+                                              & Parse error (TC18--21)           & 4  & 0 \\
+                                              & Alert latch (TC22--23)           & 2  & 0 \\
+                                              & Register reads (TC24--25)        & 2  & 0 \\
+                                              & Whitelist reconfig (TC26--28)    & 3  & 0 \\
+                                              & Back-to-back (TC29--30)          & 2  & 0 \\
+                                              & Overflow / qty=0 (TC31--32)      & 2  & 0 \\
+                                              & DET\_CYCLES readback (TC33)      & 1  & 0 \\
+                                              & Recovery from parse error (TC34) & 1  & 0 \\
+              \hline
+              \multicolumn{2}{l}{\textbf{Total}} & \textbf{116} & \textbf{0} \\
+              \hline
+          \end{tabular}
+      \end{table}
+
+      All cases passed after the design fixes described in
+      Section~\ref{sec:designdecisions} were applied. The results show that the parser
+      correctly found Modbus frames and rejected non-Modbus traffic, that
+      the FSM moved through the right states and raised the correct alert
+      type for each attack, that the bridge module handled the frame
+      handshake and held alerts for the HPS to read, and that the full
+      design worked as one pipeline under all thirty-four end-to-end tests. The complete pass/fail counts for each testbench and test category are 
+      summarized in Table~\ref{tab:tbresults}.
+
+    \subsection{Synthesis and Timing Closure}
+      The synthesized design was checked for timing closure using the Quartus
+Timing Analyzer. The clock frequency was set to 50~MHz, which corresponds to
+a clock period of 20~ns. As shown in Figure~\ref{fig:timing_slack}, the
+\texttt{CLOCK\_50} domain reported a positive setup slack of 10.266~ns with
+an End Point Total Negative Slack of 0.000~ns at the Slow 1100mV 85C corner,
+so no setup or hold violations were observed. As shown in
+Figure~\ref{fig:timing_fmax}, the maximum achievable frequency (\textit{fmax})
+for \texttt{CLOCK\_50} was reported as 102.73~MHz, well above the target
+operating frequency.
+
+The positive slack indicates that the design has adequate timing headroom and
+can be safely operated at the chosen clock rate. Because the achievable fmax
+of 102.73~MHz is roughly twice the 50~MHz operating frequency, the design
+could be ported to higher clock rates in future work without major changes to
+the source code. For the purposes of the present study, the 50~MHz clock was
+retained because it matched the on-board clock source and removed the need for
+phase-locked loop reconfiguration. The clean timing report supports the
+validity of the latency values reported in Section~\ref{sec:latency}.
+
+    \begin{figure}
+        	\centering
+        	\includegraphics[scale = 0.90]{images/slack.jpg}
+            \caption{
+        			Quartus Prime Timing Analyzer Setup Summary at the Slow 1100mV 85C corner. The \texttt{CLOCK\_50} domain reports a positive setup slack of 10.266~ns and an End Point Total Negative Slack of 0.000~ns, confirming that no path in the design violates timing at 50~MHz.
+        	}
+            \label{fig:timing_slack}
+        \end{figure}
+
+        \begin{figure}
+        	\centering
+        	\includegraphics[scale = 0.90]{images/F_max.jpg}
+            \caption{
+        			Quartus Prime Timing Analyzer Fmax Summary at the Slow 1100mV 85C corner. The \texttt{CLOCK\_50} domain achieves a maximum frequency of 102.73~MHz, which is roughly twice the 50~MHz operating frequency.
+        	}
+            \label{fig:timing_fmax}
+        \end{figure}
+        
+      
+
+
+        \subsection{Physical Hardware Test Setup}
+        All experiments described in this chapter were conducted on the laboratory setup shown in Figure~\ref{fig:hw-overview}. 
+        The setup consisted of our main components: the DE1-SoC FPGA board acting as the passive detector, a TP-Link TL-SG105E 
+        managed switch configured for port mirroring, a SCADA master workstation running the Python traffic generation scripts and the 
+        HPS console, and a PLC slave workstation running the Modbus slave simulator. Ethernet patch cables connected all devices, and 
+        a USB-UART cable provided console access from the DE1-SoC to the SCADA master. 
+
+        \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.98\textwidth]{appendices/appendix/lab_setup_annotated.png}
+        \caption{Annotated photograph of the complete laboratory test setup.
+                 (1): DE1-SoC FPGA board; (2): TP-Link TL-SG105E
+                 managed switch with port mirroring enabled on the monitor
+                 port connected to the DE1-SoC; (3): SCADA master
+                 workstation (running the Python traffic generators and the
+                 HPS console); (4): PLC slave workstation (running the Modbus
+                 slave simulator); (5): Ethernet patch cables; (6): USB-UART
+                 console cable from the DE1-SoC to the SCADA master.}
+        \label{fig:hw-overview}
+    \end{figure}
+        
+        The switch was configured to mirror all ingress and egress traffic on 
+        Port 1 (SCADA master) and Port 2 (PLC slave) to Port 3, the monitor port where the DE1-SoC was attached, as shown in 
+        Figure~\ref{fig:hw-switch}. This configuration allowed the FPGA-based IDS to passively observe all Modbus/TCP traffic between the 
+        two hosts without transmitting onto the network or interrupting normal communication.
+        
+        \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.85\textwidth]{appendices/appendix/tp_link.png}
+        \caption{TP-Link TL-SG105E managed switch port-mirroring
+                 configuration (Monitoring $\rightarrow$ Port Mirror). Ingress
+                 and egress traffic on Port~1 and Port~2 (the SCADA master and
+                 PLC slave) is mirrored to Port~3, the monitor port where the
+                 DE1-SoC is attached, enabling passive capture of all traffic
+                 between the two hosts.}
+        \label{fig:hw-switch}
+    \end{figure}
+        
+        Figure~\ref{fig:hw-closeup} shows the DE1-SoC board during 
+        detection of a Function Code Injection attack. The illuminated LEDR indicators display the latched alert state, and the 
+        seven-segment displays show the offending function code (0x99) and data address. This on-board visual feedback confirmed 
+        that the FPGA was detecting and latching alerts in real time during hardware experiments.
+
+        \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.85\textwidth]{appendices/appendix/closeup_fc_injection.jpg}
+        \caption{Close-up of the DE1-SoC board during detection of a
+                 Function Code Injection attack. The illuminated red LEDR
+                 indicators show the latched alert, and the seven-segment
+                 displays read \texttt{0x99} on HEX1--HEX0 (the offending
+                 function code) and \texttt{0x24} on HEX3--HEX2 (the low byte
+                 of the offending data address). Function code \texttt{0x99}
+                 is one of the unauthorized codes injected by
+                 \texttt{fc\_inject.py}.}
+        \label{fig:hw-closeup}
+    \end{figure}
+
+%---------------------------------------------------------------------%
+\section{Detection Latency}
+\label{sec:latency}
+%---------------------------------------------------------------------%
+
+    \subsection{Host-to-FPGA Bridge Transfer Latency}
+    The host-to-FPGA bridge transfer latency was measured for each of the 10{,}000 Modbus frames sent during the mixed traffic 
+    experiment. The minimum recorded value was \textbf{53.05~\textmu s}, and the maximum recorded value was \textbf{113.67~\textmu s}. 
+    The average across all 10{,}000 samples was \textbf{57.15~\textmu s}. These values represent the total time required for the HPS 
+    to push every byte of the captured Ethernet frame into the FPGA register file. Two register writes are required for each data 
+    byte, one for the byte value and one for the control word, and each write incurs the round-trip latency of the lightweight 
+    bridge. The occasional maximum value of 113.67~\textmu s is an outlier caused by ARM HPS operating-system scheduling during one 
+    transfer, and is not representative of the typical transfer time. The console output of the HPS-side program confirming these 
+    measurements is shown in Figure~\ref{fig:latency-bridge-output}. The FINAL RESULTS SUMMARY block printed at the end of the experiment reports the
+     minimum, maximum, and average bridge transfer times over all 10,000 frames, matching the values discussed above.
+
+     \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.85\textwidth]{appendices/appendix_G/hps_to_fpga_latency.png}
+        \caption{Console output of the host-to-FPGA bridge transfer latency,
+                 measured on the HPS using \texttt{clock\_gettime} with the
+                 \texttt{CLOCK\_MONOTONIC} source over all 10{,}000 Modbus
+                 frames of the mixed traffic experiment. The reported minimum
+                 of 53{,}050\,ns (53.0~\textmu s), maximum of 113{,}670\,ns
+                 (113.7~\textmu s), and average of 57{,}147\,ns
+                 (57.1~\textmu s) correspond to the values reported in
+                 Section~\ref{sec:latency}.}
+        \label{fig:latency-bridge-output}
+    \end{figure}
+
+    The result indicates that the bridge transfer time is dominated by the number of bytes in the frame rather than by the detection logic itself. A longer frame produces a longer transfer time because there are more byte writes to perform. This number, however, does not represent the detection latency of the FPGA, as explained in the next subsection.
+
+    \subsection{FPGA Detection Latency from Static Analysis}
+    The FPGA detection latency derived from static analysis represents the time taken by the detection pipeline to produce the alert 
+    signal after the end of a frame. The state transitions of the FSM are summarized in Algorithm 1 in Chapter 3.
+
+    
+
+    The total cycle count from the end-of-frame signal to the alert pulse is the sum of two contributions. The first contribution comes from the parser pipeline, which adds two cycles between \texttt{rx\_eof} and the assertion of \texttt{frame\_valid} to the FSM. The second contribution comes from the FSM itself. For function code injection, the FSM requires three cycles, since the path runs from \texttt{IDLE} to \texttt{VALIDATE\_FC} and then to \texttt{LOG\_ALERT}. For command injection, the FSM requires four cycles, since the path runs from \texttt{IDLE} to \texttt{VALIDATE\_FC}, to \texttt{VALIDATE\_ADDR}, and then to \texttt{LOG\_ALERT}. The total number of cycles from \texttt{rx\_eof} to \texttt{alert\_valid} is therefore five for function code injection and six for command injection. At a clock rate of 50~MHz, these values translate to 100~ns and 120~ns respectively.
+
+    \subsection{FPGA Detection Latency from Hardware Measurement}
+    The static analysis value was verified by means of a hardware counter implemented inside the \texttt{hps\_bridge\_rx} module. 
+    The counter starts at the \texttt{rx\_eof} signal and is latched when \texttt{alert\_valid} is asserted, as described 
+    in Algorithm~\ref{alg:detcounter}.
+
+    \begin{algorithm}
+        \caption{FPGA Detection Latency Counter}
+        \label{alg:detcounter}
+
+        \KwData{Signals $rx\_eof$ and $alert\_valid$ from the detection pipeline}
+        \KwResult{Latched cycle count $det\_latch$}
+
+        \If{$rx\_eof$ asserted}{
+            $det\_cnt \leftarrow 1$\;
+            $det\_counting \leftarrow$ true\;
+        }
+        \ElseIf{$det\_counting$ is true}{
+            $det\_cnt \leftarrow det\_cnt + 1$\;
+        }
+        \If{$alert\_valid$ asserted \textbf{and} $det\_counting$ is true}{
+            $det\_latch \leftarrow det\_cnt$\;
+            $det\_counting \leftarrow$ false\;
+        }
+    \end{algorithm}
+
+    It is important to note where this counter starts. It starts only when
+    \texttt{rx\_eof} marks the arrival of the \emph{last} byte of the frame,
+    not when the first byte arrives. As a result, it measures only the
+    detection stage of the pipeline, namely the final parser cycles and the
+    FSM decision in Figure~\ref{fig:detpipeline}. It does not
+    count the time taken to receive the frame one byte at a time. That
+    byte-streaming step is the slow part of the data path, at approximately
+    57~\textmu s per frame, and it is timed separately in software as the
+    host-to-FPGA bridge transfer reported in
+    Section~\ref{sec:latency}. Separating the two ensures that the values in
+    this subsection reflect the speed of the detection logic itself rather
+    than the cost of moving the frame across the bridge.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.98\textwidth]{images/detection_latency_pipeline.png}
+        \caption{Scope of the hardware detection-latency counter. The counter
+                 behaves like a stopwatch that starts when the last byte of
+                 the frame enters the pipeline (\texttt{rx\_eof}) and stops
+                 when the FSM raises the alarm (\texttt{alert\_valid}), so it
+                 measures only the final parser cycles and the FSM decision
+                 (5 cycles / 100~ns for function code injection, 6 cycles /
+                 120~ns for command injection).}
+        \label{fig:detpipeline}
+    \end{figure}
+
+    The counter was initialised to one at \texttt{rx\_eof} so that the latched value equals the exact cycle distance to the alert. 
+    The minimum recorded value across all attack frames was \textbf{5} cycles, and the maximum recorded value was \textbf{6} cycles. 
+    The mean across the \textbf{5{,}941} alert events was \textbf{5.3} cycles, which corresponds to an average detection latency of 
+    \textbf{0.107~\textmu s} at the 50~MHz clock rate. The minimum of five cycles corresponds to function code injection, while the 
+    maximum of six cycles corresponds to command injection, which performs one additional address-range check. The mean lies between 
+    the two because the traffic mix contained more function code injection packets than command injection packets. The console output 
+    confirming the hardware counter readings is shown in Figure~\ref{fig:latency-fpga-output}. The report shows all 5,941 alert events with a minimum of 5 
+    cycles, maximum of 6 cycles, and mean of 5.3 cycles at 50 MHz.
+
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.85\textwidth]{appendices/appendix_G/fpga_detection_latency.png}
+        \caption{Console output of the hardware-measured FPGA detection
+                 latency, read from the \texttt{DET\_CYCLES} register
+                 (Register~6, Table~\ref{tab:reg-detcycles}) for every alert
+                 event. Across the 5{,}941 alert events the counter recorded a
+                 minimum of 5 cycles (0.100~\textmu s), a maximum of 6 cycles
+                 (0.120~\textmu s), and a mean of 5.3 cycles (0.107~\textmu s)
+                 at the 50~MHz clock.}
+        \label{fig:latency-fpga-output}
+    \end{figure}
+
+
+    % \begin{table}[htbp]
+    %     \centering
+    %     \caption{Runtime hardware counter results for FPGA detection latency.}
+    %     \label{tab:hwlatency}
+    %     \begin{tabular}{lcccc}
+    %         \hline
+    %         \textbf{Attack Type} & \textbf{Min} & \textbf{Max} & \textbf{Mean} & \textbf{Latency} \\
+    %                              & (cycles) & (cycles) & (cycles) & (\textmu s) \\
+    %         \hline
+    %         FC Injection  & 5 & 5 & 5.00 & 0.100 \\
+    %         CMD Injection & 6 & 6 & 6.00 & 0.120 \\
+    %         \hline
+    %     \end{tabular}
+    % \end{table}
+
+    The runtime measurement agreed with the static analysis to within one clock cycle. The small variation between the two attack 
+    types reflected the extra state needed by command injection, which performs an additional address range check before raising the 
+    alert. This agreement between simulation, static analysis, and runtime measurement confirms that the detection circuit behaves
+     as designed in real silicon.
+
+    \subsection{Comparative Discussion of Latency}
+    The three latency quantities reported above must be interpreted together. The FPGA detection latency, at approximately \textbf{0.107~\textmu s}, is several orders of magnitude faster than typical software-based Intrusion Detection Systems running on a general-purpose processor. Software tools such as Snort and Suricata report response times in the tens of milliseconds for similar protocol parsing tasks. The proposed system therefore meets the 10~\textmu s latency target by a wide margin.
+
+    The bridge transfer time of approximately \textbf{57.15~\textmu s}, while larger than the detection time, does not represent the detection latency. It represents the cost of moving the frame from the HPS into the FPGA over a low-throughput bridge. In a future deployment where the FPGA is connected directly to the network physical layer chip, this bridge cost would not exist, and the detection time alone would govern the response of the system. The deterministic nature of the FPGA detection time, with a jitter of only one clock cycle, is also a significant advantage over software detection, where operating system scheduling introduces variability that can exceed the detection time itself.
+
+    Table~\ref{tab:latencysummary} summarizes these results as three nested tiers, each measuring a wider span of the data path. The \emph{FSM core} tier is the time the finite state machine alone takes once it receives \texttt{frame\_valid}, measured by counting its state transitions in simulation. The \emph{FPGA end-to-end} tier is the time measured by the on-chip hardware counter from the last byte of the frame (\texttt{rx\_eof}) to the alert; it adds the two parser pipeline cycles that elapse before the FSM is triggered, which is why the end-to-end values are two cycles larger than the FSM core values. The \emph{HPS-to-FPGA bridge} tier is the software-timed cost of streaming each frame into the FPGA, which sits entirely before \texttt{rx\_eof} and is therefore separate from the detection latency. The detection latency of the system is the FPGA end-to-end tier; the bridge tier is reported only to show the cost of the evaluation harness, not of the detector.
+
+    \begin{table}[htbp]
+        \centering
+        \caption{Three-tier latency summary.}
+        \label{tab:latencysummary}
+        \small
+        \begin{tabular}{llcc}
+            \hline
+            \textbf{Tier} & \textbf{Method} & \textbf{FC Inj} & \textbf{CMD Inj} \\
+            \hline
+            FSM core            & State count       & 3 cyc / 60~ns  & 4 cyc / 80~ns \\
+            FPGA end-to-end     & HW cycle counter  & 5 cyc / 0.100~\textmu s & 6 cyc / 0.120~\textmu s \\
+            HPS-to-FPGA bridge  & \texttt{clock\_gettime}  & 57.15~\textmu s & 57.15~\textmu s \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+%---------------------------------------------------------------------%
+\section{Detection Accuracy}
+%---------------------------------------------------------------------%
+
+    \subsection{Per-Packet Classification}
+    The accuracy of the FPGA-based IDS was evaluated by running the mixed traffic experiment with 10{,}000 packets and comparing the hardware classification of each packet against the classification produced by a reference software IDS built into the HPS program. The software IDS, implemented inside \texttt{hps\_eth\_bridge.c}, applies the same whitelist and the same set of valid function codes as the FPGA logic. The classification procedure is summarized in Algorithm~\ref{alg:softclassify}.
+
+    \begin{algorithm}
+        \caption{Software Reference Classification of a Modbus Frame}
+        \label{alg:softclassify}
+
+        \KwData{Frame byte array $F$ of length $L$}
+        \KwResult{Class label: NORMAL, FC\_INJECTION, or CMD\_INJECTION}
+
+        \If{$L < 62$}{
+            \Return NORMAL\;
+        }
+        $fc \leftarrow F[61]$\;
+        $addr \leftarrow (F[62] \ll 8) \,\vert\, F[63]$\;
+        $qty \leftarrow (F[64] \ll 8) \,\vert\, F[65]$\;
+        \If{$fc$ not in valid function code set}{
+            \Return FC\_INJECTION\;
+        }
+        \If{$fc$ is a write code \textbf{and} $(addr, qty)$ outside authorized range}{
+            \Return CMD\_INJECTION\;
+        }
+        \Return NORMAL\;
+    \end{algorithm}
+    A representative sample of the per-packet log produced during the mixed traffic experiment, showing the software and hardware labels side-by-side, is given in Table~\ref{tab:perpacket}.
+    Each packet was assigned one of three labels: normal, function code injection, or command injection. The number of agreements and disagreements between the two systems was recorded for every packet.
+    
+    \begin{table}[htbp]
+        \centering
+        \caption{Representative per-packet log from the mixed traffic experiment.}
+        \label{tab:perpacket}
+        \small
+        \begin{tabular}{ccccc}
+            \hline
+            \textbf{\#} & \textbf{Size (B)} & \textbf{SW Label} & \textbf{HW Label} & \textbf{Match} \\
+            \hline
+            1     & 66 & Normal  & Normal  & \checkmark \\
+            2     & 66 & FC Inj  & FC Inj  & \checkmark \\
+            3     & 66 & CMD Inj & CMD Inj & \checkmark \\
+            \multicolumn{5}{c}{\ldots} \\
+            10000 & 75 & Normal  & Normal  & \checkmark \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    \subsection{Confusion Matrix}
+    The confusion matrix for the mixed traffic experiment is summarized in Table~\ref{tab:confmatrix} and visualized in Figure~\ref{fig:cm-binary}. The true positive count is \textbf{5{,}941}, the true negative count is \textbf{4{,}059}, the false positive count is \textbf{0}, and the false negative count is \textbf{0}.
+
+    \begin{table}[htbp]
+        \centering
+        \caption{Confusion matrix for the mixed traffic experiment (FPGA verdict vs.\ software ground truth).}
+        \label{tab:confmatrix}
+        \begin{tabular}{llcc}
+            \hline
+            & & \multicolumn{2}{c}{\textbf{FPGA Verdict}} \\
+            \cline{3-4}
+            & & \textbf{Normal} & \textbf{Attack} \\
+            \hline
+            \textbf{SW Ground} & Normal & TN = 4{,}059 & FP = 0 \\
+            \textbf{Truth}     & Attack & FN = 0 & TP = 5{,}941 \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.72\textwidth]{images/confusion_matrix_binary.png}
+        \caption{Confusion matrix for the mixed traffic experiment, showing
+                 the FPGA hardware verdict against the software ground truth
+                 across all 10{,}000 analyzed packets. The off-diagonal cells
+                 (false positives and false negatives) are both zero.}
+        \label{fig:cm-binary}
+    \end{figure}
+
+    The true positive count refers to packets that were classified as an attack by the software IDS and were also flagged as an attack by the FPGA IDS. The true negative count refers to packets that were normal and were also classified as normal by the FPGA. The false positive count refers to normal packets that were flagged as attacks, which would lead to false alarms in a real deployment. The false negative count refers to attack packets that were missed by the FPGA. In a power substation environment, false negatives are more dangerous than false positives because they allow a malicious command to pass through to the equipment under control. The confusion matrix shows that the system achieved \textbf{0} false negatives across the test run of 10{,}000 packets, which supports its suitability for safety-critical environments.
+
+    \subsection{Accuracy, Precision, Recall, and F1 Score}
+    Four standard metrics were computed from the confusion matrix. The accuracy was \textbf{100.00\%}, the precision was \textbf{100.00\%}, the recall was \textbf{100.00\%}, and the F1 score was \textbf{100.00\%}. Accuracy is the ratio of correctly classified packets to the total number of packets. Precision is the ratio of true positives to all packets flagged as attacks and indicates how trustworthy the alerts are. Recall is the ratio of true positives to all actual attacks and indicates how many attacks were caught. The F1 score is the harmonic mean of precision and recall and provides a single number that balances the two.
+   These four metrics are reported in Table~\ref{tab:metrics}.
+    \begin{table}[htbp]
+        \centering
+        \caption{Detection performance metrics.}
+        \label{tab:metrics}
+        \begin{tabular}{llc}
+            \hline
+            \textbf{Metric}  & \textbf{Value} \\
+            \hline
+            Accuracy                   & 100.00\% \\
+            Precision                  & 100.00\% \\
+            Recall                     & 100.00\% \\
+            F1 Score                   & 100.00\% \\
+            False Positive Rate        & 0.00\% \\
+            False Negative Rate        & 0.00\% \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    The accuracy target set for the study was 90\%, as stated in the specific objectives in Chapter~1. The achieved value of \textbf{100.00\%} exceeds this target, indicating that the accuracy objective of the study was met. The high recall value indicates that the system is well suited for environments where missed attacks must be kept to a minimum. The complete agreement between the software reference and the hardware verdict reflects the deterministic, rule-based nature of both classifiers: each applies the same whitelist of function codes and the same authorized address range to the same set of parsed fields, so on traffic that falls cleanly within the targeted attack space the two implementations must agree by construction.
+
+    This outcome follows directly from the deterministic design of the detector. The system classifies each packet by evaluating two explicit conditions: whether the function code belongs to the authorized whitelist, and whether the target address lies within the permitted range. Both conditions yield exact binary results, so every packet receives an unambiguous classification with no probabilistic decision boundary. Since the FPGA and the software reference evaluate the same conditions over the same parsed fields, and the test traffic consisted exclusively of well-formed normal and malicious packets without ambiguous cases, the two classifiers necessarily produced identical verdicts. The 100\% accuracy should therefore be interpreted as confirmation that the hardware faithfully implements its detection rules, rather than as a claim that the system can detect every possible intrusion encountered in an operational environment.
+
+    \subsection{Attack Type Agreement}
+    In addition to the binary classification of attack versus normal, the system also reports 
+    the type of attack. The number of times the FPGA agreed with the software IDS on the attack type 
+    among the true positive packets was recorded. The number of packets where both systems labelled the 
+    attack as function code injection was \textbf{3{,}983}, and the number of packets where both 
+    systems labelled the attack as command injection was \textbf{1{,}958}. There were \textbf{0} 
+    packets where the software labelled the attack as function code injection but the FPGA labelled 
+    it as command injection, and \textbf{0} packets where the reverse occurred. The full agreement counts are presented in Table~\ref{tab:typeagreement}. The per-class agreement 
+    is visualized as a confusion matrix in Figure~\ref{fig:cm-3class} confirming that no packets were misclassified 
+    between the two attack types.
+
+    \begin{table}[htbp]
+        \centering
+        \caption{Attack type agreement between software IDS and FPGA hardware IDS.}
+        \label{tab:typeagreement}
+        \begin{tabular}{lcc}
+            \hline
+            & \multicolumn{2}{c}{\textbf{FPGA Label}} \\
+            \cline{2-3}
+            \textbf{SW Label} & FC Inj & CMD Inj \\
+            \hline
+            FC Injection  & 3{,}983 & 0 \\
+            CMD Injection & 0 & 1{,}958 \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.85\textwidth]{images/confusion_matrix_3class.png}
+        \caption{Per-type confusion matrix showing the FPGA hardware label
+                 against the software ground truth for the three traffic
+                 classes (Normal, FC Injection, CMD Injection) across all
+                 10{,}000 analyzed packets. All off-diagonal cells are zero,
+                 confirming that the FPGA correctly identifies the attack
+                 type and never confuses the two attack families.}
+        \label{fig:cm-3class}
+    \end{figure}
+
+    The result shows that the FPGA design correctly identifies the type of attack and does not merely raise a generic alarm. The type-level information is useful in a real deployment because the response to a function code injection may differ from the response to a command injection. The clean separation of counts reflects the use of two distinct alert bits in the \texttt{ALERT\_STATUS} register, one for function code injection and one for command injection.
+
+    
+     
+      \subsection{Edge Cases and Parse Errors}
+      By design, the IDS distinguishes parse errors from genuine attacks.
+      Non-Modbus frames such as ARP packets, UDP packets, TCP traffic on
+      ports other than 502, and frames with an invalid Modbus protocol
+      identifier cause the parser to set the \texttt{parse\_error} flag
+      while keeping the \texttt{is\_modbus} signal low. Because the FSM is
+      triggered only when \texttt{frame\_valid} is asserted, which requires
+      \texttt{is\_modbus} to be high, no alert is generated for these frames
+      and the FSM remains in the \texttt{IDLE} state. This behavior was
+      confirmed during the \texttt{tb\_modbus\_ids\_top.v} testbench run,
+      specifically in test cases TC18 through TC21, in which non-Modbus
+      frames were intermixed with valid traffic. The specific frame types tested and their resulting parse error and alert outcomes are listed in Table~\ref{tab:parseerrors}.
+
+      \begin{table}[htbp]
+          \centering
+          \caption{Parse error edge cases verified in \texttt{tb\_modbus\_ids\_top.v}.}
+          \label{tab:parseerrors}
+          \begin{tabular}{lcc}
+              \hline
+              \textbf{Frame Type} & \texttt{parse\_error} & \textbf{Alert} \\
+              \hline
+              ARP packet            & 1 & No \\
+              UDP packet            & 1 & No \\
+              TCP port $\neq$ 502   & 1 & No \\
+              Invalid MBAP proto ID & 1 & No \\
+              Valid Modbus, FC=01   & 0 & No (normal) \\
+              Valid Modbus, FC=0x99 & 0 & Yes (FC inj) \\
+              \hline
+          \end{tabular}
+      \end{table}
+
+      The clean separation between parse error and alert ensures that the
+      IDS can be placed on a real network without raising alarms for
+      unrelated traffic. The behavior matches the design intent of
+      distinguishing protocol-level violations from non-Modbus traffic,
+      which is important for any monitor placed at the boundary between a
+      SCADA segment and a broader plant network.
+
+%---------------------------------------------------------------------%
+\section{FPGA Resource Utilization}
+%---------------------------------------------------------------------%
+    The post-fit resource report from Intel Quartus Prime was used to assess the footprint of the design on the target device. The number of adaptive logic modules used was \textbf{387} out of 32,070 available on the Cyclone V 5CSEMA5F31C6 device, which is equivalent to approximately \textbf{1.2\%} of the total (reported as a rounded 1\% in the Quartus flow summary of Figure~\ref{fig:flowsummary}). The number of dedicated logic registers used was \textbf{934}. The design used \textbf{0} block memory bits and \textbf{0} digital signal processing blocks. No phase-locked loop was instantiated in the design.
+    The detailed resource utilization figures are reported in Table~\ref{tab:resources}.
+    \begin{figure}
+        	\centering
+        	\includegraphics[scale = 0.90]{images/flow_summary.jpg}
+            \caption{
+        			Quartus Prime Flow Summary for the \texttt{modbus\_ids\_top} design compiled for the Cyclone V 5CSEMA5F31C6 device. 
+        	}
+            \label{fig:flowsummary}
+        \end{figure}
+    \begin{table}[htbp]
+        \centering
+        \caption{FPGA resource utilization on the Cyclone V 5CSEMA5F31C6.}
+        \label{tab:resources}
+        \begin{tabular}{lccc}
+            \hline
+            \textbf{Resource} & \textbf{Used} & \textbf{Available} & \textbf{Util.\ (\%)} \\
+            \hline
+            Logic utilization (ALMs)   & 387 & 32,070    & 1.2 \\
+            Dedicated registers        & 934 & N/A       & N/A \\
+            Total pins                 & 159 & 457       & 35 \\
+            Block memory bits          & 0   & 4,065,280 & 0 \\
+            DSP blocks                 & 0   & 87        & 0 \\
+            PLLs                       & 0   & 6         & 0 \\
+            DLLs                       & 1   & 4         & 25 \\
+            \hline
+        \end{tabular}
+    \end{table}
+   
+   
+    The small footprint of the design indicates that the proposed IDS leaves a large portion of the device available for other tasks. The detection logic occupies only about 1.2\% of the available adaptive logic modules and uses no block memory or DSP resources, since the whitelist comparison is implemented entirely with logic-fabric comparators rather than embedded memory. In a multi-protocol deployment, the same device could host additional parsers for other industrial protocols such as DNP3 or IEC 61850 without requiring a larger FPGA. This result supports the broader goal of using FPGAs as a flexible platform for industrial cybersecurity.
+    
+%---------------------------------------------------------------------%
+\section{Comparison with Related Work}
+%---------------------------------------------------------------------%
+
+    The performance results of the proposed system were compared against the related works reviewed earlier in the study. The relevant numbers are summarized in Table~\ref{tab:relatedwork}.
+
+    \begin{table}[htbp]
+        \centering
+        \caption{Comparison of the proposed system with related works.}
+        \label{tab:relatedwork}
+        \small
+        \begin{tabular}{p{3cm}llp{2.5cm}}
+            \hline
+            \textbf{Study} & \textbf{Method} & \textbf{Latency} & \textbf{Accuracy} \\
+            \hline
+            Rajesh \& Satyanarayana (2021) & Software rules    & N/R       & 97\% \\
+            Katuli\'c et al.\ (2022) Snort & Signature match   & 32.67~ms  & N/R \\
+            Katuli\'c et al.\ (2022) Suricata & Signature match & 81.28~ms & N/R \\
+            Sayghe (2025)                   & ML hybrid         & 500~ms    & 96.3\% F1 \\
+            \textbf{This Study}             & \textbf{FPGA FSM} & \textbf{0.107~\textmu s} & \textbf{100.00\%} \\
+            \hline
+        \end{tabular}
+
+        \vspace{2pt}
+        {\footnotesize N/R: metric not reported by the source. Katuli\'c et al.\ (2022) report only latency for the Snort and Suricata tools; Rajesh \& Satyanarayana (2021) report only a 97\% block rate, not a latency figure.}
+    \end{table}
+
+    The proposed system achieved a detection latency in the order of one-tenth of a microsecond, which is several orders of magnitude lower than the millisecond range reported for software-based Intrusion Detection Systems. The accuracy of the proposed system was comparable to or better than the figures reported in the related literature. The lower latency comes from the parallel and pipelined nature of the FPGA implementation, where the parser, the FSM, and the alert latch all operate on the rising edge of the same clock. The trade-off is the narrower scope of attacks covered. Machine learning-based approaches can adapt to unseen attack patterns at the cost of higher latency and post-processing overhead. The proposed system trades adaptability for predictability and speed, which is appropriate for the targeted use case.
+
+%---------------------------------------------------------------------%
+\section{Discussion of Design Decisions and Refinements}
+\label{sec:designdecisions}
+%---------------------------------------------------------------------%
+
+    Two design refinements applied during implementation are worth discussing because they materially affected the measured results.
+
+    The first refinement corrected the readback path of the Avalon-MM bridge. In the original implementation, the data line from the bridge to the HPS was passed through a register inside \texttt{modbus\_ids\_top.v} in addition to the register inside \texttt{hps\_bridge\_rx.v}. This double registration introduced a one-cycle offset between \texttt{mm\_readdatavalid} and \texttt{mm\_readdata}, which caused every HPS read to return the value of the previous read. The fix replaced the second register with a combinational assignment so that the data appearing on \texttt{mm\_readdata} reflected the current bridge output rather than its previous-cycle value. After the fix, every HPS read returned the correct register contents on the same cycle as \texttt{mm\_readdatavalid}.
+
+    The second refinement extended the address check in the FSM to cover the multi-write overflow class of attacks. The original check only compared the starting address against the whitelist boundaries. An attacker could therefore choose a starting address inside the whitelist and use a quantity field that caused the extent of the operation to spill over the boundary. An explicit overflow check was added for write multiple coils (function code \texttt{0x0F}) and write multiple registers (function code \texttt{0x10}). The check, summarized in Algorithm~\ref{alg:multiwrite}, computes the final accessed address as the start address plus the quantity minus one and compares it against the upper boundary of the whitelist using 17-bit arithmetic to avoid 16-bit wraparound. A zero quantity was also flagged because it represents a malformed write.
+
+    \begin{algorithm}
+        \caption{Multi-Write Address Overflow Check}
+        \label{alg:multiwrite}
+
+        \KwData{Latched function code $r_{fc}$, start address $r_{addr}$, quantity $r_{val}$; whitelist end $A_{end}$}
+        \KwResult{Boolean $multi\_addr\_bad$ indicating an overflow attempt}
+
+        $is\_multi\_write \leftarrow (r_{fc} = \texttt{0x0F})$ \textbf{or} $(r_{fc} = \texttt{0x10})$\;
+        $last\_addr \leftarrow r_{addr} + r_{val} - 1$ \tcp*{computed in 17-bit width}
+        \uIf{$is\_multi\_write$ \textbf{and} ($r_{val} = 0$ \textbf{or} $last\_addr > A_{end}$)}{
+            $multi\_addr\_bad \leftarrow$ true\;
+        }
+        \Else{
+            $multi\_addr\_bad \leftarrow$ false\;
+        }
+    \end{algorithm}
+
+     Both refinements were verified through simulation in
+      \texttt{tb\_modbus\_ids\_top.v} and then validated on hardware.
+      The accuracy and latency figures reported in the previous sections
+      refer to the design after both refinements were applied.
+%---------------------------------------------------------------------%
+\section{Limitations of the Experimental Setup}
+%---------------------------------------------------------------------%
+
+    Several limitations of the experimental setup are acknowledged. The first limitation concerns the nature of the test traffic. Although the system was evaluated over a sample of 10{,}000 packets, which is substantial for a proof-of-concept and provides reasonable statistical confidence in the reported accuracy and false-positive behavior, this traffic was synthetically generated by Python scripts in a controlled laboratory rather than captured from a live substation over an extended period. As a result, it does not capture the full diversity of long-term operational traffic, vendor-specific device behavior, or the rare malformed frames that may appear in a real plant over months of continuous operation. The second limitation is the network topology. The test network consisted of a single switch with two hosts and one detector, which does not reflect the congestion and traffic patterns of a real substation. The third limitation is the absence of a physical programmable logic controller in the loop. The Modbus slave was simulated on a regular computer, which means that the response-side behavior of a real device was not exercised. The fourth limitation is that the FPGA detector was tested only on the DE1-SoC platform. Porting the design to other Cyclone V devices or to other FPGA families would require separate verification. These limitations bound the conclusions that can be drawn from the experiments. They also motivate several of the recommendations made in the next chapter.
+
+%---------------------------------------------------------------------%
+\section{Summary of Results}
+%---------------------------------------------------------------------%
+
+    This chapter has presented the results of the testing and evaluation of the FPGA-based Intrusion Detection System for Modbus/TCP injection attacks. The functional verification confirmed that the design behaves correctly in simulation, in static timing analysis, and on the real DE1-SoC board. The detection latency measured at runtime was \textbf{0.107~\textmu s} on average, which is well below the 10~\textmu s target. The detection accuracy obtained from the mixed traffic experiment of 10{,}000 packets was \textbf{100.00\%}, which exceeds the 90\% target. The resource utilization was small, occupying only about \textbf{1.2\%} of the available adaptive logic modules on the target device. The system compares favorably with related works, with several orders of magnitude lower latency at a similar or better accuracy. The limitations of the experimental setup have been acknowledged. Overall, the results confirm that the two specific objectives of the study were met, namely the design of an FPGA-based detector for Modbus/TCP injection attacks and the evaluation of its latency and accuracy.

@@ -1,0 +1,85 @@
+\contentsline {chapter}{\numberline {I}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Background of the Study}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Statement of the Problem}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Objectives of the Study}{3}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Originality of the Study}{4}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Scope and Limitations}{4}{section.1.5}%
+\contentsline {subsection}{\numberline {1.5.1}Scope}{4}{subsection.1.5.1}%
+\contentsline {subsection}{\numberline {1.5.2}Limitations}{5}{subsection.1.5.2}%
+\contentsline {section}{\numberline {1.6}Significance of the Study}{5}{section.1.6}%
+\contentsline {section}{\numberline {1.7}Conceptual Framework}{6}{section.1.7}%
+\contentsline {section}{\numberline {1.8}Definition of Terms}{9}{section.1.8}%
+\contentsline {chapter}{\numberline {II}Review of Related Literature}{13}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Modbus/TCP Protocol and Its Vulnerabilities}{13}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Injection Attack in Modbus-based Systems}{15}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Intrusion Detection Systems (IDS) for ICS}{16}{section.2.3}%
+\contentsline {section}{\numberline {2.4}FPGA-based Intrusion Detection Systems (IDS)}{18}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Summary}{20}{section.2.5}%
+\contentsline {chapter}{\numberline {III}Methodology}{22}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Study Site}{22}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Research Design}{23}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Network Architecture}{23}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Hardware Architecture}{24}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Modbus/TCP Frame Structure and Byte Mapping for FPGA Parsing}{29}{subsection.3.4.1}%
+\contentsline {section}{\numberline {3.5}Study Variables}{31}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Independent Variables}{31}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Dependent Variables}{32}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Controlled Variables}{33}{subsection.3.5.3}%
+\contentsline {section}{\numberline {3.6}Traffic Generation}{34}{section.3.6}%
+\contentsline {section}{\numberline {3.7}Data Collection}{35}{section.3.7}%
+\contentsline {subsection}{\numberline {3.7.1}Primary Data}{35}{subsection.3.7.1}%
+\contentsline {subsection}{\numberline {3.7.2}Secondary Data}{37}{subsection.3.7.2}%
+\contentsline {subsection}{\numberline {3.7.3}Data Collection Procedures}{37}{subsection.3.7.3}%
+\contentsline {section}{\numberline {3.8}Data Management and Analysis}{38}{section.3.8}%
+\contentsline {subsection}{\numberline {3.8.1}Detection Accuracy}{38}{subsection.3.8.1}%
+\contentsline {subsection}{\numberline {3.8.2}Latency Measurement}{38}{subsection.3.8.2}%
+\contentsline {section}{\numberline {3.9}Ethical Consideration}{39}{section.3.9}%
+\contentsline {chapter}{\numberline {IV}Results and Discussion}{41}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Functional Verification}{41}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Simulation Results}{41}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Synthesis and Timing Closure}{44}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Physical Hardware Test Setup}{47}{subsection.4.1.3}%
+\contentsline {section}{\numberline {4.2}Detection Latency}{49}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Host-to-FPGA Bridge Transfer Latency}{49}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}FPGA Detection Latency from Static Analysis}{51}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}FPGA Detection Latency from Hardware Measurement}{52}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Comparative Discussion of Latency}{54}{subsection.4.2.4}%
+\contentsline {section}{\numberline {4.3}Detection Accuracy}{55}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Per-Packet Classification}{55}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Confusion Matrix}{57}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Accuracy, Precision, Recall, and F1 Score}{58}{subsection.4.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}Attack Type Agreement}{59}{subsection.4.3.4}%
+\contentsline {subsection}{\numberline {4.3.5}Edge Cases and Parse Errors}{60}{subsection.4.3.5}%
+\contentsline {section}{\numberline {4.4}FPGA Resource Utilization}{62}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Comparison with Related Work}{63}{section.4.5}%
+\contentsline {section}{\numberline {4.6}Discussion of Design Decisions and Refinements}{64}{section.4.6}%
+\contentsline {section}{\numberline {4.7}Limitations of the Experimental Setup}{65}{section.4.7}%
+\contentsline {section}{\numberline {4.8}Summary of Results}{66}{section.4.8}%
+\contentsline {chapter}{\numberline {V}Conclusion and Recommendations}{68}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Summary of the Study}{68}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Conclusion}{69}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Recommendations}{70}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Recommendations for Practitioners}{70}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Recommendations for Future Researchers}{70}{subsection.5.3.2}%
+\contentsline {section}{\numberline {5.4}Final Remarks}{71}{section.5.4}%
+\contentsline {chapter}{\numberline {A}Quartus Prime RTL and Technology Map Schematics}{72}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Top-Level RTL Block Diagram}{72}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Ethernet Parser RTL Schematic}{72}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Modbus FSM Technology Map Schematic}{72}{section.A.3}%
+\contentsline {chapter}{\numberline {B}ModelSim Simulation Waveforms}{75}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Valid Modbus Write Command --- No Alert}{75}{section.B.1}%
+\contentsline {section}{\numberline {B.2}Function Code Injection Attack --- Alert Triggered}{75}{section.B.2}%
+\contentsline {chapter}{\numberline {C}Testbench Simulation Logs}{78}{appendix.C}%
+\contentsline {section}{\numberline {C.1}\texttt {tb\_eth\_parser.v} --- Parser Testbench Log}{78}{section.C.1}%
+\contentsline {section}{\numberline {C.2}\texttt {tb\_modbus\_fsm.v} --- FSM Testbench Log}{78}{section.C.2}%
+\contentsline {section}{\numberline {C.3}\texttt {tb\_hps\_bridge\_rx.v} --- Bridge Testbench Log}{78}{section.C.3}%
+\contentsline {chapter}{\numberline {D}Avalon-MM Bridge Register Specification}{82}{appendix.D}%
+\contentsline {section}{\numberline {D.1}Register Summary}{82}{section.D.1}%
+\contentsline {section}{\numberline {D.2}Register Bit-Field Definitions}{82}{section.D.2}%
+\contentsline {chapter}{\numberline {E}Quartus Prime Timing Analyzer Reports}{85}{appendix.E}%
+\contentsline {section}{\numberline {E.1}Setup Summary}{85}{section.E.1}%
+\contentsline {section}{\numberline {E.2}Critical Path Detail}{85}{section.E.2}%
+\contentsline {chapter}{\numberline {F}Traffic Generator Execution Flowcharts}{87}{appendix.F}%
+\contentsline {section}{\numberline {F.1}\texttt {normal\_traffic.py} --- Normal Traffic Generator}{87}{section.F.1}%
+\contentsline {section}{\numberline {F.2}\texttt {fc\_inject.py} --- Function Code Injection Generator}{87}{section.F.2}%
+\contentsline {section}{\numberline {F.3}\texttt {cmd\_inject.py} --- Command Injection Generator}{87}{section.F.3}%

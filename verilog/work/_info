@@ -1,0 +1,130 @@
+m255
+K4
+z2
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z0 dC:/Users/Admin/Desktop/Thesis3/verilog
+veth_parser
+Z1 !s110 1779855259
+!i10b 1
+!s100 o2SE<5S@bnnBK3<MzfX171
+IBn90]6ebzcMILmkbeZ9O52
+Z2 VDg1SIo80bB@j0V0VzS_@n1
+R0
+w1779361366
+8eth_parser.v
+Feth_parser.v
+L0 19
+Z3 OV;L;10.5b;63
+r1
+!s85 0
+31
+Z4 !s108 1779855259.000000
+Z5 !s107 tb_modbus_ids_top.v|modbus_ids_top_sim.v|modbus_fsm.v|eth_parser.v|hps_bridge_rx.v|
+Z6 !s90 hps_bridge_rx.v|eth_parser.v|modbus_fsm.v|modbus_ids_top_sim.v|tb_modbus_ids_top.v|
+!i113 1
+Z7 tCvgOpt 0
+vhps_bridge_rx
+R1
+!i10b 1
+!s100 Yl]gXzKVYB_KEZ=ba1JPn2
+IHdU6EW55?I5aGSXRnUSS63
+R2
+R0
+w1779364968
+8hps_bridge_rx.v
+Fhps_bridge_rx.v
+L0 33
+R3
+r1
+!s85 0
+31
+R4
+R5
+R6
+!i113 1
+R7
+vmodbus_fsm
+R1
+!i10b 1
+!s100 A`YmI^C=oO:_]Fm2aVnlS1
+I35m7LWNI>XiLj8:fdebnP2
+R2
+R0
+w1779368810
+8modbus_fsm.v
+Fmodbus_fsm.v
+L0 23
+R3
+r1
+!s85 0
+31
+R4
+R5
+R6
+!i113 1
+R7
+vmodbus_ids_top
+R1
+!i10b 1
+!s100 P?FznfK_2Zz@ML@3`g?a;0
+IXINPR8efYzk>IP5^RYZnI1
+R2
+R0
+Z8 w1779854990
+Z9 8modbus_ids_top_sim.v
+Z10 Fmodbus_ids_top_sim.v
+L0 30
+R3
+r1
+!s85 0
+31
+R4
+R5
+R6
+!i113 1
+R7
+vseg7
+R1
+!i10b 1
+!s100 `cgF[MCWFFlzVZaa;J>l80
+Ink=8kl[kBndEH=G^cb^1c3
+R2
+R0
+R8
+R9
+R10
+L0 213
+R3
+r1
+!s85 0
+31
+R4
+R5
+R6
+!i113 1
+R7
+vtb_modbus_ids_top
+R1
+!i10b 1
+!s100 1`6aacoQj3ZT1Y8P6[cm;2
+IP?=JAJUbgB4Ya;2Xg8Tb73
+R2
+R0
+w1779847636
+8tb_modbus_ids_top.v
+Ftb_modbus_ids_top.v
+L0 38
+R3
+r1
+!s85 0
+31
+R4
+R5
+R6
+!i113 1
+R7

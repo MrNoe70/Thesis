@@ -1,5 +1,5 @@
 // =============================================================================
-// modbus_fsm.v
+// modbus_fsm.v  (v2 - Quartus/DE1-SoC ready)
 // Modbus/TCP Injection Detection Finite State Machine
 //
 // States (matching thesis Figure 6):

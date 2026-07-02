@@ -1,0 +1,24 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ABSTRACT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage\thispagestyle{empty}%
+\setstretch{1.5}
+\chapter*{ABSTRACT}
+    Power grid substations use the Modbus/TCP protocol to let control systems talk to field devices. This protocol was      made without any security, so it has no way to check who sends a message or whether a message is real. Because of
+  this, attackers can send fake or harmful commands. These are called injection attacks, and they can cause power
+  outages and damage equipment. Many current security tools run in software, but they are too slow for substations
+  because they take tens of milliseconds to react.
+
+  This study designed and built a hardware Iantrusion Detection System (IDS) that runs on a Field-Programmable Gate Array
+  (FPGA). The system uses a Finite State Machine (FSM) on a DE1-SoC board to watch network traffic and find two kinds
+  of attacks: function code injection and command injection. It works in passive mode, so it only watches the traffic
+  and does not change it.
+
+  The system was tested with normal and attack traffic made by Python scripts. It detected attacks in about 0.107
+  microseconds, which is far below the 10 microsecond target. This time measures the detection logic itself; the extra time
+  needed to move each packet from the processor into the FPGA during testing comes from the test setup, not the detector, and
+  would be removed by connecting the network port directly to the FPGA. It reached 100\% accuracy on the test traffic and used only
+  about 1.2\% of the FPGA. The results show that an FPGA can give fast and reliable protection for power substations.
+  
+    \noindent
+    \textbf{Keywords | } Hardware-Accelerated; Modbus/TCP; Finite State Machine; ICS Security;

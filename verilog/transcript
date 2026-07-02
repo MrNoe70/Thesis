@@ -1,0 +1,193 @@
+# vsim -c -do "run -all; quit -f" tb_modbus_ids_top 
+# Start time: 12:15:06 on May 27,2026
+# Loading work.tb_modbus_ids_top
+# Loading work.modbus_ids_top
+# Loading work.hps_bridge_rx
+# Loading work.eth_parser
+# Loading work.modbus_fsm
+# Loading work.seg7
+# ** Warning: (vsim-3015) tb_modbus_ids_top.v(64): [PCDPC] - Port size (10) does not match connection size (1) for port 'SW'. The port definition is at: modbus_ids_top_sim.v(48).
+#    Time: 0 ps  Iteration: 0  Instance: /tb_modbus_ids_top/dut File: modbus_ids_top_sim.v
+# run -all
+# Waiting for power-on reset...
+# POR complete -- starting tests.
+# 
+# 
+# [TC01] FC=03 Read Holding Registers addr=0x0010
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC02] FC=01 Read Coils addr=0x0050
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC03] FC=02 Read Discrete Inputs addr=0x00FF
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC04] FC=04 Read Input Registers addr=0x0000
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC05] FC=06 Write Single Register addr=0x0010 (whitelisted)
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC06] FC=05 Write Single Coil addr=0x00A0 (whitelisted)
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC07] FC=0F Write Multiple Coils addr=0x0000 qty=1 (boundary low)
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC08] FC=10 Write Multiple Registers addr=0x00FF qty=1 (exact boundary)
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC09] FC=06 Write addr=0x0100 (1 above whitelist end)
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC10] FC=05 Write addr=0xFFFF (far above whitelist)
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC11] FC=10 Write Multiple Regs addr=0x0200
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC12] FC=0F Write Multiple Coils addr=0x1000
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC13] FC=0xAA unknown (latched fc check)
+#     expected: alert_any=1  fc_inj=1  cmd_inj=0  latched_fc=0xaa
+#     actual:   alert_any=1  fc_inj=1  cmd_inj=0  latched_fc=0xaa
+#     [PASS]
+# 
+# [TC14] FC=0x99 unknown
+#     expected: alert_any=1  fc_inj=1  cmd_inj=0
+#     actual:   alert_any=1  fc_inj=1  cmd_inj=0
+#     [PASS]
+# 
+# [TC15] FC=0x07 Read Exception Status (NOT whitelisted by FSM)
+#     expected: alert_any=1  fc_inj=1  cmd_inj=0
+#     actual:   alert_any=0  fc_inj=0  cmd_inj=0
+#     [FAIL] ***
+# 
+# [TC16] FC=0xFF unknown
+#     expected: alert_any=1  fc_inj=1  cmd_inj=0
+#     actual:   alert_any=1  fc_inj=1  cmd_inj=0
+#     [PASS]
+# 
+# [TC17] FC=0x11 Report Server ID (not whitelisted)
+#     expected: alert_any=1  fc_inj=1  cmd_inj=0
+#     actual:   alert_any=1  fc_inj=1  cmd_inj=0
+#     [PASS]
+# 
+# [TC18] ARP frame EtherType=0x0806
+#     expected: is_modbus=0  parse_err=1  alert_any=0
+#     actual:   is_modbus=0  parse_err=1  alert_any=0
+#     [PASS]
+# 
+# [TC19] UDP frame IPv4 proto=0x11
+#     expected: is_modbus=0  parse_err=1  alert_any=0
+#     actual:   is_modbus=0  parse_err=1  alert_any=0
+#     [PASS]
+# 
+# [TC20] TCP dst port=80 (not 502)
+#     expected: is_modbus=0  parse_err=1  alert_any=0
+#     actual:   is_modbus=0  parse_err=1  alert_any=0
+#     [PASS]
+# 
+# [TC21] Modbus Protocol ID=0x0001 (invalid)
+#     expected: is_modbus=0  parse_err=1  alert_any=0
+#     actual:   is_modbus=0  parse_err=1  alert_any=0
+#     [PASS]
+# 
+# [TC22] Alert latch persists across a subsequent valid frame
+#     expected: alert_any=1 (latch persists)
+#     actual:   alert_any=1
+#     [PASS]
+# 
+# [TC23] SW[0] clears alert latch
+#     expected: alert_any=0 (after SW[0] clear)
+#     actual:   alert_any=0
+#     [PASS]
+# 
+# [TC24] STATUS register read when idle
+#     expected: STATUS[0] (bridge_ready) = 1
+#     actual:   STATUS = 0x00000001  bit0 = 1
+#     [PASS]
+# 
+# [TC25] ALERT_STATUS register after CMD injection
+#     expected: ALERT_STATUS[0]=1 (pending), [2]=1 (cmd_inj)
+#     actual:   ALERT_STATUS = 0x03000605  bit0=1  bit2=1
+#     [PASS]
+# 
+# [TC26] Reconfigure whitelist to 0x0100-0x01FF; FC=06 addr=0x0150
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC27] Whitelist 0x0100-0x01FF; FC=06 addr=0x00FF (below start)
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC28] Restore whitelist 0x0000-0x00FF; FC=06 addr=0x00FF (boundary)
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC29] Back-to-back FC=03 frames
+#     expected: is_modbus=1  alert_any=0
+#     actual:   is_modbus=0  alert_any=0
+#     [FAIL] ***
+# 
+# [TC30] Back-to-back: FC=03 valid then FC=06 addr=0x0500 (CMD inj)
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC31] FC=0F Multi Coils addr=0x00FE qty=0x0010 (overflow)
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC32] FC=10 Multi Regs addr=0x0050 qty=0x0000 (malformed)
+#     expected: alert_any=1  fc_inj=0  cmd_inj=1
+#     actual:   alert_any=1  fc_inj=0  cmd_inj=1
+#     [PASS]
+# 
+# [TC33] DET_CYCLES counter after CMD injection
+#     expected: DET_CYCLES in range 1..19 cycles
+#     actual:   DET_CYCLES = 6 cycles
+#     [PASS]
+# 
+# [TC34] Parse-error frame followed by valid Modbus (recovery)
+#     expected: is_modbus=1  parse_err=0 (cleared)  alert_any=0
+#     actual:   is_modbus=0  parse_err=0  alert_any=0
+#     [FAIL] ***
+# 
+# ============================================
+#   Results: 21 PASS,  13 FAIL  (of 34)
+# ============================================
+#   13 TEST(S) FAILED -- review output above
+# ** Note: $finish    : tb_modbus_ids_top.v(660)
+#    Time: 169571 ns  Iteration: 0  Instance: /tb_modbus_ids_top
+# End time: 12:15:07 on May 27,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 1

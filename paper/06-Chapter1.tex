@@ -1,0 +1,377 @@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 1 INTRODUCTION
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Introduction}
+    \thispagestyle{empty} 
+    \pagenumbering{arabic} 
+    \label{ch:Introduction}
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.1 BACKGROUND OF THE STUDY
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Background of the Study}
+    \label{sec:Background of the Study}
+
+    Power grid substations are critical components of electrical infrastructure, responsible for efficiently managing and distributing 
+    electricity. These substations rely on Industrial Control Systems (ICS) and Supervisory Control and Data Acquisition (SCADA) systems 
+    for real-time monitoring and automation. Among widely used industrial communication protocols, Modbus/TCP facilitates communication 
+    between SCADA systems, Remote Terminal Units (RTUs), and Programmable Logic Controllers (PLCs) \citep{Atop2023}. However, Modbus/TCP 
+    was originally designed without built-in security mechanisms, making it vulnerable to cyber threats such as command and function 
+    code injection attacks \citep{Sinha2022}.
+
+ The integration of information and communication technologies (ICT) into modern power grids has significantly improved efficiency 
+ and automation but has also introduced critical cybersecurity vulnerabilities. False data injection attacks targeting substation 
+ systems can compromise operational reliability and lead to severe economic and social consequences \citep{Roomi2020}. Specifically, 
+ Modbus/TCP injection attacks can manipulate or disrupt communication between grid devices, potentially causing power outages and 
+ equipment failures. Given the critical nature of substations, evaluating and improving cybersecurity measures is essential.
+
+
+Field-Programmable Gate Arrays (FPGAs) are flexible and
+ reconfigurable \citep{Seng2021}  and offer a promising hardware-based 
+ approach for real-time intrusion detection. Moreover, the ability of 
+ FPGAs to execute multiple operations in parallel significantly enhances 
+ performances, enabling tasks such as packet inspection and detection to run
+ simultaneously with reduced latency \citep{Boutros2021}. Traditional software-based security systems implemented on CPUs struggle to keep pace with 
+the speed demands of modern networks due to their sequential processing
+limitations \citep[p.~1]{PhamQuoc2023}. The basic architecture of an FPGA, which includes Configurable Logic Blocks (CLBs), 
+programmable interconnects, and input/output (I/O) interfaces highlights the parallel processing 
+and reconfigurable nature of FPGAs, key features that make them well-suited for accelerating security tasks.
+   
+Currently, research on FPGA-based detection of command and function 
+code injection attacks in Modbus/TCP is limited, despite the clear 
+advantages of hardware-level monitoring. Most existing FPGA-based 
+Intrusion Detection Systems target general-purpose TCP/IP networks 
+rather than protocol-specific industrial traffic, and the few studies 
+that address Modbus/TCP security rely primarily on software-based 
+filtering or machine learning approaches that introduce latency in the 
+range of tens to hundreds of milliseconds \citep{Rajesh2021, Katulic2022, sayghe2025digital}. A detailed review of these 
+existing approaches and their limitations is presented in Chapter 2. 
+This lack of a tailored, low-latency, hardware-level detection mechanism 
+for Modbus/TCP injection attacks in power grid substations forms the 
+core problem that this study seeks to address.
+
+
+    
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.2 STATEMENT OF THE PROBLEM
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    
+\section{Statement of the Problem}
+    \label{sec:Statement of the Problem}
+
+    The widespread use of Modbus/TCP for communication in power grid substations has introduced critical cybersecurity
+vulnerabilities, particularly command and function code injection attacks \citep{Sinha2022}. The protocol lacks encryption and
+authentication mechanisms, enabling attackers to inject unauthorized commands that can result in power outages,
+equipment failures, and operational disruptions \citep{Conways2024}. Past incidents, such as the 2015 Ukraine
+power grid cyberattack \citep{Lakshmanan2023}left over 225,000 homes without electricity for several hours,
+while in 2019, National Grid Corporation of the Philippines (NGCP) reported detecting approximately 100 cyberattack
+attempts on its systems \citep{ABSCBN2020}. These events demonstrate the severe consequences of cyber intrusions
+on industrial control systems, highlighting the urgent need for real-time, high-performance security solutions.
+
+Existing software-based Intrusion Detection Systems (IDS) face limitations in detecting and mitigating 
+modern cyber threats due to their processing speed \citep[p.~1]{PhamQuoc2023}. These limitations reduce their effectiveness
+in protocol-specific, real-time monitoring, leaving Modbus/TCP networks vulnerable to attacks. Hardware-based detection approaches, particularly FPGA implementations,
+offer low-latency, parallel processing advantages, yet there is limited research exploring FPGA-based IDS specifically for
+Modbus/TCP injection attacks in power grid substations.
+
+ This study seeks to address this gap by investigating hardware-based solutions, 
+specifically FPGA-based intrusion detection, to provide low-latency, real-time monitoring
+and enhance the cybersecurity of power grid substations.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.3 OBJECTIVES OF THE STUDY
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Objectives of the Study}
+    \label{sec:Objectives of the Study}
+
+    \par The general objective is to design, implement, and evaluate a real time FPGA-based Intrusion Detection System (IDS) capable of detecting Modbus/TCP injection attacks, specifically command injection and function code injection in power grid substations environments. The specific objectives are as follows:
+    
+    \begin{enumerate}
+    	\item To analyze the characteristics of command and function code injection attacks in Modbus/TCP communication within power grid substations and design an FPGA-based system capable of detecting the identified attacks through real-time packet monitoring and analysis.
+        \item To evaluate the performance of the FPGA-based detection system in terms of latency (target $<=$ 10 µs) and accuracy (target $>=$ 90\%).
+    \end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.4 ORIGINALITY OF THE STUDY
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Originality of the Study}
+\label{sec:Originality of the Study}
+
+    This study presents a novel, protocol-specific FPGA-based Intrusion Detection System (IDS) designed to detect command and function code injection attacks in Modbus/TCP communication. Unlike generic software-based solutions, the proposed system operates at the hardware level using finite state machines (FSMs), enabling real-time, low-latency, and deterministic detection.
+
+The originality of this research lies in its focus on Modbus/TCP-specific threats rather than generic TCP/IP traffic, addressing a critical gap in current literature where FPGA-based solutions for such protocol-level attacks remain limited. By targeting high-risk command and function code injections, the system provides a practical, efficient, and safe security mechanism for power grid substations, validated in a simulated environment to ensure reliable evaluation without risking live infrastructure.
+   
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.5 SCOPES AND LIMITATIONS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Scope and Limitations}
+    \label{sec:Scope and Limitations}
+
+    \subsection{Scope}
+     This study focuses on the design and implementation of an FPGA-based Intrusion Detection System (IDS) for detecting Modbus/TCP injection attacks in power grid substations. While numerous cyberattacks target Modbus/TCP this study narrows its detection focus to command and function code injection for several reasons. First, these attacks directly exploit the core logic of Modbus, making them highly impactful and technically feasible to detect. Second, they represent some of the most frequent and dangerous Modbus specific attack patterns in real world ICS environments \citep{Radiflow2023}. Third, focusing on two clearly defined and common attack types allows for efficient hardware implementation using FPGA's finite state machine (FSM) logic, ensuring low latency and high performance.
+    The system operates in passive mode, meaning it observes traffic without interfering with communication between devices. It is developed using hardware description language (HDL) and implemented on an FPGA platform to ensure low latency. A controlled simulation is used to test the system.
+ 
+    \subsection{Limitations}
+
+    \begin{enumerate}
+        \item \textbf{Attack Coverage} - The system is limited to detecting only command injection and function code injection attacks, other forms of Modbus/attacks are outside of this scope.
+        \item \textbf{Protocol Scope} - Only Modbus/TCP traffic is analyzed; other industrial protocols are not addressed.
+        \item \textbf{No Cryptographic Validation} - Since Modbus/TCP does not naturally support encryption or authentication, this system does not implement or analyze secure modbus extensions.
+        \item \textbf{Testbed Environment} - The system is validated in a simulated lab environment using traffic generators and attack scripts. Real world deployment and long term operational performance are not evaluated in this study.
+        \item \textbf{Scalability and Integration} - The study does not address integration with existing SCADA systems, nor does it evaluate system performance under high traffic volumes or in a large scale networks
+    \end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.6 SIGNIFICANCE OF THE STUDY
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    
+\section{Significance of the Study}
+    \label{sec:Significance of the Study}
+
+     This research advances cybersecurity in power grid substations by developing a protocol-specific, FPGA-based Intrusion Detection System (IDS) capable of detecting command and function code injection attacks in Modbus/TCP communication.
+  
+     \begin{enumerate}
+        \item \textbf{Enabling Resilient Infrastructure and Sustainable Cities:} By providing real-time, hardware-level detection, the system strengthens defense against cyberattacks. This directly reduces the likelihood of widespread power outages and equipment failures, which are critical threats to resilient infrastructure 
+            and the stability of essential services in sustainable cities and communities. Securing the power supply is foundational to urban safety and continuity.
+
+        \item \textbf{FPGA-Based Innovation:} Demonstrates the effectiveness of finite state machines (FSMs) on FPGA hardware for deterministic, low-latency monitoring, contributing both practical solutions and academic understanding of hardware-accelerated IDS.
+
+        \item \textbf{Targeted Threat Detection:} Focuses specifically on high-risk Modbus/TCP command and function code injections, filling a critical gap in existing literature where most IDS are software-based or non-specific to a protocol. 
+   
+        \item \textbf{Framework for Future Research:} Offers a scalable approach that can guide the development of FPGA-based IDS for other ICS protocols and industrial IoT environments, serving as a benchmark for performance evaluation (latency, accuracy).
+    
+\end{enumerate}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 1.7 CONCEPTUAL FRAMEWORK
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Conceptual Framework}
+    \label{sec:Conceptual Framework}
+    
+    This study is guided by a conceptual framework centered on translating specific Modbus/TCP protocol rules into a hardware-based Finite State Machine (FSM) 
+    for real-time intrusion detection. The framework in Figure~\ref{fig:framework}, outlines the bounded scope of the system, which is designed exclusively to detect
+    command injection and function code injection attacks within a passive monitoring setup.
+    
+    \begin{enumerate}
+        \item \textbf{Inputs \& System Boundaries}
+        \begin{itemize}
+            \item \textbf{Network Traffic:} A stream of Modbus/TCP packets captured from the network segment. This includes both legitimate traffic and the specific 
+            attack traffic under investigation. 
+
+            \item \textbf{Authorized Command List (Whitelist):} A predefined set of permissible Modbus function codes and register/coil addresses for the protected substation devices. This forms the baseline for normal operation.
+
+ 
+
+        \end{itemize}
+        
+        \item \textbf{Process: FPGA-Based Detection System} 
+    
+        The core process involves the real-time analysis of network traffic by the FPGA-based IDS, which operates through the following stages:
+        \begin{itemize}
+            \item \textbf{Phase 1: Packet Parsing \& Feature Extraction: } The FPGA logic inspects each incoming Ethernet frame, identifies Modbus/TCP packets based on 
+            destination port (502), and extracts critical fields: Transaction ID, Unit Identifier, Function Code, Data Address, and Quantity (for multi-register or multi-coil
+            write operations).
+            
+
+            \item \textbf{Phase 2: Finite State Machine (FSM) Analysis: }The extracted fields are fed into a dedicated FSM that implements the detection logic. The FSM 
+            performs two primary checks:
+            \begin{itemize}
+                \item \textbf{Function Code Validation:}  Compares the extracted Function Code against the whitelist of authorized codes. An unsupported or illegal code 
+                triggers a Function Code Injection alert.
+                \item \textbf{Command Authorization Check:} For critical write commands (e.g., Function Code 0x05: Write Single Coil, 0x06: Write Single Register, 0x0F: Write Multiple
+                Coils, 0x10: Write Multiple Registers), the system checks if the target Data Address falls within the authorized range(Start Address, Start Address + Quantity - 1). An attempt to write to an unauthorized 
+                address triggers a Command Injection alert.  
+            \end{itemize}
+            \item \textbf{Phase 3: Alert Generation:} Upon detecting a violation, the FSM transitions to an alert state and generates an output signal. This signal can be used to trigger an external alarm, log the event, or send a notification.
+        \end{itemize}
+
+        \item \textbf{Outputs}
+        \begin{itemize}
+            \item \textbf{Real-Time Alerts:} A hardware signal indicating the detection of an injection attack, categorized as either Command or Function Code Injection.
+
+            \item \textbf{Detection Accuracy:} Measured via True Positive (TP), False Positive (FP), True Negative (TN), and False Negative (FN) rates, summarized in a confusion matrix.
+    
+            \item \textbf{Detection Latency:}  The time delay, in microseconds, between the malicious packet's arrival and the alert signal's generation.
+        \end{itemize}
+        
+    \end{enumerate}
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.98\textwidth]{images/conceptual_framework_v3.png}
+        \caption{ Conceptual framework of the proposed FPGA-based Modbus/TCP Intrusion Detection System, showing system
+  inputs, the detection process, and outputs.}
+        \label{fig:framework}
+    \end{figure}
+
+        This framework (Figure \ref{fig:framework}) ensures a focused and iterative development process. The system's logic is defined by the strict boundaries of the Modbus/TCP protocol and the predefined whitelist, enabling a deterministic, high-performance hardware implementation suitable for the time-critical environment of power grid substations.   
+        
+%---------------------------------------------------------------------%
+\section{Definition of Terms}
+\label{sec:Definition of Terms}
+%---------------------------------------------------------------------%
+
+    The following terms are used throughout the study:
+
+    \begin{enumerate}
+
+        \item
+            \textbf{Command Injection} \textemdash is a type of attack
+            in which an adversary sends a legitimate Modbus write command
+            that targets a data address outside the range that the
+            protected device is authorized to accept. The command uses a
+            valid function code so it appears normal, but it attempts to
+            write to an unauthorized memory location or to exceed the
+            authorized quantity, which can cause the device to behave in
+            an unintended way.
+
+        \item
+            \textbf{Detection Latency} \textemdash is the time elapsed
+            between the arrival of the last byte of a malicious packet
+            and the moment the detection system generates an alert
+            signal. In this study, detection latency is measured in
+            microseconds and is used as the primary performance metric
+            for evaluating the speed of the FPGA-based Intrusion
+            Detection System.
+
+        \item
+            \textbf{False Negative (FN)} \textemdash refers to a packet
+            that is an actual attack but is incorrectly classified as
+            normal by the detection system. A false negative means the
+            attack goes undetected, which is the more dangerous type of
+            error in a safety-critical environment such as a power
+            substation.
+
+        \item
+            \textbf{False Positive (FP)} \textemdash refers to a packet
+            that is normal but is incorrectly classified as an attack by
+            the detection system. A false positive generates an
+            unnecessary alert and may cause operators to respond to a
+            non-existent threat.
+
+        \item
+            \textbf{Field-Programmable Gate Array (FPGA)} \textemdash
+            is a reconfigurable integrated circuit that contains an
+            array of programmable logic blocks connected by programmable
+            interconnects. Unlike a regular processor that executes
+            instructions one at a time, an FPGA can perform many
+            operations simultaneously because its logic is implemented
+            directly in hardware. This parallel nature makes FPGAs
+            suitable for tasks that require very fast and deterministic
+            response times.
+
+        \item
+            \textbf{Finite State Machine (FSM)} \textemdash is a
+            computational model that describes a system as a set of
+            states, where the system moves from one state to another
+            based on defined conditions or inputs. At any given moment,
+            the system is in exactly one state. In this study, the FSM
+            implements the detection logic by stepping through states
+            that check whether an incoming Modbus packet is legitimate
+            or malicious.
+
+        \item
+            \textbf{Function Code} \textemdash is a one-byte field in a
+            Modbus protocol data unit that specifies the type of
+            operation the master is requesting from the slave. Examples
+            include reading coil status, reading holding registers,
+            writing a single register, and writing multiple coils. The
+            function code determines how the slave device interprets the
+            rest of the message.
+
+        \item
+            \textbf{Function Code Injection} \textemdash is a type of
+            attack in which an adversary sends a Modbus packet that
+            contains an invalid, unsupported, or reserved function code.
+            Because the target device does not recognize the code, the
+            packet can cause unexpected behavior, trigger error
+            conditions, or expose vulnerabilities in the device
+            firmware.
+
+        \item
+            \textbf{Industrial Control System (ICS)} \textemdash is a
+            broad term that refers to the collection of control systems
+            and instrumentation used to operate and automate industrial
+            processes. ICS includes SCADA systems, PLCs, RTUs, and the
+            communication networks that connect them. Power grid
+            substations rely on ICS to manage the flow of electricity
+            safely and efficiently.
+
+        \item
+            \textbf{Intrusion Detection System (IDS)} \textemdash is a
+            security tool that monitors network traffic or system
+            activity and generates an alert when it detects behavior
+            that matches a known attack pattern or violates a defined
+            policy. An IDS operates in a passive mode, meaning it
+            observes traffic without blocking or modifying it.
+
+        \item
+            \textbf{Modbus/TCP} \textemdash is an industrial
+            communication protocol that allows a master device to send
+            read and write commands to slave devices over a standard
+            Ethernet network. It was originally designed for serial
+            communication and was later adapted for TCP/IP networks.
+            The protocol does not include built-in security mechanisms
+            such as authentication or encryption, which makes it
+            vulnerable to network-based attacks.
+
+        \item
+            \textbf{Programmable Logic Controller (PLC)} \textemdash is
+            an industrial computer used to automate control processes
+            such as opening and closing valves or switching circuit
+            breakers. It reads inputs from sensors, runs a control
+            program, and writes outputs to actuators. In a Modbus
+            network, a PLC typically acts as a slave device that
+            responds to commands from a SCADA master.
+
+        \item
+            \textbf{Remote Terminal Unit (RTU)} \textemdash is a field
+            device that connects physical equipment such as sensors and
+            actuators to a SCADA system. It collects measurements from
+            the equipment and sends them to the SCADA master, and it
+            also receives and executes commands from the master.
+
+        \item
+            \textbf{Supervisory Control and Data Acquisition (SCADA)}
+            \textemdash is a system used in industrial environments to
+            monitor and control physical processes such as power
+            generation and distribution. A SCADA system collects
+            real-time data from field devices, displays it to operators,
+            and sends control commands back to those devices.
+
+        \item
+            \textbf{True Negative (TN)} \textemdash refers to a packet
+            that is normal and is correctly classified as normal by the
+            detection system.
+
+        \item
+            \textbf{True Positive (TP)} \textemdash refers to a packet
+            that is an actual attack and is correctly classified as an
+            attack by the detection system.
+
+        \item
+            \textbf{Whitelist} \textemdash is a predefined list of
+            values that the system considers authorized or acceptable.
+            In this study, the whitelist defines the set of valid Modbus
+            function codes and the range of data addresses that a
+            protected device is permitted to receive. Any packet whose
+            function code or target address falls outside the whitelist
+            is treated as a potential attack.
+
+    \end{enumerate}

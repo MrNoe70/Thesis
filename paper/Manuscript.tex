@@ -1,0 +1,132 @@
+\documentclass[a4 paper, 12pt]{report}
+\usepackage[utf8]{inputenc}
+\usepackage{indentfirst}
+	\setlength{\parindent}{2.30em}
+
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+\usepackage{pdflscape}
+\usepackage{subfigure}
+\usepackage{rotating}
+\usepackage{wrapfig}
+\usepackage{lscape}
+\usepackage{booktabs,tabularx}
+\usepackage{lscape}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{wasysym}
+\usepackage{bm}
+\usepackage{xfrac}
+\usepackage{lipsum}
+
+
+\usepackage[top=4.572cm, bottom=3.175cm, left=3.81cm, right=3.175cm]{geometry}
+\usepackage{sectsty}  % section font size
+	\sectionfont{\normalsize}
+	\subsectionfont{\normalsize}
+	\subsubsectionfont{\normalsize}
+	\paragraphfont{\normalsize}
+	\subparagraphfont{\normalsize}
+\usepackage{etoolbox} % remove spaces before and after paragraph
+\usepackage{setspace} % control linespacing
+	\setstretch{1.5}
+
+ 
+\usepackage{natbib}
+\bibliographystyle{apalike}
+
+\usepackage{graphicx}
+	\graphicspath{{./Figure/}}
+	\DeclareGraphicsExtensions{.pdf,.jpeg,.jpg,.png}
+
+\usepackage{textcomp}
+\usepackage[dvipsnames]{xcolor}
+
+\usepackage{caption}
+\captionsetup{format=hang, font=normalsize, labelfont=bf, justification=justified, labelsep=period}
+
+% Pagination
+\usepackage{fancyhdr}
+	\pagestyle{fancyplain}% <- use fancyplain instead fancy
+	\fancyhf{}
+	\fancyhead[R]{\thepage}
+	\renewcommand{\headrulewidth}{0pt}
+
+% Algorithm
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+
+% Table
+\usepackage{multirow}
+
+% Icons
+\usepackage{fontawesome}
+
+% Hyperlinks
+\usepackage{hyperref} 
+\usepackage{cleveref}
+
+
+\makeatletter
+	\patchcmd{\@makechapterhead}{\vspace*{60\p@}}{}{}{}% Removes space above \chapter head
+	\patchcmd{\@makeschapterhead}{\vspace*{50\p@}}{}{}{}% Removes space above \chapter* head
+	\chapterfont{\normalsize \centering \MakeUppercase}
+
+\numberwithin{equation}{chapter}
+
+
+
+
+%border image for approval page
+ 
+\usepackage{eso-pic}
+\newcommand\BackgroundPic{
+\put(0,0){
+\parbox[b][\paperheight]{\paperwidth}{%
+\vfill
+\centering
+\includegraphics[width=\paperwidth,height=\paperheight,
+keepaspectratio]{images/approval-border.pdf}%
+\vfill
+}}}
+% end border
+
+% no hyphenation
+\tolerance=1
+\emergencystretch=\maxdimen
+\hyphenpenalty=10000
+\hbadness=10000
+% end hyphenation
+ 
+
+
+
+
+\thispagestyle{empty} 
+\begin{document}
+
+
+\input{01-CoverPage}
+\input{02-Certification}
+\input{03-Abstract}
+\input{04-Acknowledgment}
+\input{04b-AIDisclosure}
+\input{05-TableofContents}
+\input{06-Chapter1}
+\input{07-Chapter2}
+\input{08-Chapter3}
+\input{09-Chapter4}
+\input{10-Chapter5}  
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of BIBLIOGRAPHY
+% (Automatically generated if you use \citep{} )
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\bibliography{References}
+
+
+\input{11-Appendix}
+\input{12-CurriculumVitae}
+\end{document}

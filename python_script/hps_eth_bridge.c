@@ -1,16 +1,17 @@
 /*
- * hps_eth_bridge.c
+ * hps_eth_bridge.c — FINAL WORKING VERSION
  * ============================================================================
  * Modbus IDS running on HPS ARM Cortex-A9.
  * 
- * This version performs detection directly on HPS (software IDS) while still
- * measuring the bridge transfer latency for thesis Chapter 4.
- * The FPGA detection logic latency (60ns) is obtained from Quartus Timing
- * Analyzer
+ * Performs dual IDS evaluation: software detection (mirrors FPGA FSM) and
+ * hardware detection (reads FPGA ALERT_STATUS register after each frame).
+ * Reports side-by-side confusion matrices and measures HPS-to-FPGA bridge
+ * transfer latency for thesis Chapter 4.
  *
  * Build: gcc -O2 -o hps_eth_bridge hps_eth_bridge.c -lrt
- * Run:   ./hps_eth_bridge 0   (ground truth = normal)
- *        ./hps_eth_bridge 1   (ground truth = attack)
+ * Run:   ./hps_eth_bridge 0   (ground truth = all normal,  use with normal_traffic.py)
+ *        ./hps_eth_bridge 1   (ground truth = all attack,  use with fc_inject.py / cmd_inject.py)
+ *        ./hps_eth_bridge 2   (mixed mode — no fixed GT,   use with mixed_traffic.py)
  *
  * Author: Noe S Setenta Jr — MSU-IIT Thesis 2026
  * ============================================================================
@@ -62,16 +63,33 @@
 #define FC_READ_FIFO            0x18
 
 volatile int running = 1;
-volatile uint64_t *bridge_reg = NULL;
+volatile uint32_t *bridge_reg = NULL;
 int bridge_available = 0;
 
-/* Confusion matrix */
+/* Software IDS confusion matrix */
 unsigned long tp = 0, tn = 0, fp_ = 0, fn = 0;
+
+/* Hardware IDS confusion matrix (FPGA ALERT_STATUS readback) */
+unsigned long tp_hw = 0, tn_hw = 0, fp_hw = 0, fn_hw = 0;
+
+/* Per-type detection counts — used in all modes, essential for mixed mode */
+unsigned long sw_normal_cnt = 0, sw_fc_cnt = 0, sw_cmd_cnt = 0;
+unsigned long hw_normal_cnt = 0, hw_fc_cnt = 0, hw_cmd_cnt = 0;
+
+/* Mixed mode (mode 2): SW as ground truth vs FPGA HW */
+unsigned long mix_tp = 0, mix_tn = 0, mix_fp = 0, mix_fn = 0;
+unsigned long mix_fc_correct = 0, mix_cmd_correct = 0;
+unsigned long mix_fc_as_cmd  = 0, mix_cmd_as_fc   = 0;
+
 int gt_mode = 0;
 
-/* Latency samples */
+/* Bridge transfer latency samples */
 long long lat[MAX_SAMPLES];
 int lcnt = 0;
+
+/* FPGA hardware-measured detection latency samples (cycle counts) */
+uint16_t det_lat[MAX_SAMPLES];
+int det_lcnt = 0;
 
 void sigint(int s) { (void)s; running = 0; }
 
@@ -85,7 +103,7 @@ int try_map_bridge(void) {
                    PROT_READ|PROT_WRITE, MAP_SHARED, fd, LW_BRIDGE_BASE);
     close(fd);
     if (m == MAP_FAILED) return 0;
-    bridge_reg = (volatile uint64_t *)m;
+    bridge_reg = (volatile uint32_t *)m;
     return 1;
 }
 
@@ -138,29 +156,27 @@ int is_valid_address(uint8_t fc, uint16_t addr, uint16_t qty) {
 }
 
 /* ============================================================================
- * Software IDS detection — mirrors the FPGA FSM logic exactly
- * Returns 1 if attack detected, 0 if normal
+ * classify_packet — software IDS classification mirroring the FPGA FSM.
+ * Returns: 0 = NORMAL, 1 = FC_INJECTION, 2 = CMD_INJECTION
  * ============================================================================ */
-int detect_attack(const uint8_t *frame, int len) {
+int classify_packet(const uint8_t *frame, int len) {
     if (len < 62) return 0;
-
-    /* Extract Modbus fields from frame
-     * Ethernet(14) + IP(20) + TCP(20) = 54 bytes header
-     * Modbus MBAP: trans_id(2) proto(2) length(2) unit_id(1) = 7 bytes
-     * Modbus PDU: func_code(1) addr_hi(1) addr_lo(1) qty_hi(1) qty_lo(1) */
     uint8_t  fc   = frame[61];
     uint16_t addr = ((uint16_t)frame[62] << 8) | frame[63];
     uint16_t qty  = ((uint16_t)frame[64] << 8) | frame[65];
 
-    /* Stage 1: Function code injection check */
     if (!is_valid_fc(fc)) return 1;
 
-    /* Stage 2: Command injection check (write commands only) */
     int is_write = (fc == FC_WRITE_SINGLE_COIL || fc == FC_WRITE_SINGLE_REG ||
                     fc == FC_WRITE_MULTI_COILS  || fc == FC_WRITE_MULTI_REGS);
-    if (is_write && !is_valid_address(fc, addr, qty)) return 1;
+    if (is_write && !is_valid_address(fc, addr, qty)) return 2;
 
     return 0;
+}
+
+/* Convenience wrapper — returns 1 if any attack type detected, 0 if normal */
+int detect_attack(const uint8_t *frame, int len) {
+    return classify_packet(frame, len) != 0;
 }
 
 /* ============================================================================
@@ -174,34 +190,77 @@ int is_modbus(const uint8_t *f, int len) {
 }
 
 /* ============================================================================
- * Simulate bridge transfer latency measurement
- * We write to bridge_reg if available, otherwise just measure a memory op
+ * Read FPGA hardware detection result from ALERT_STATUS (word 4).
+ * Must be called after measure_transfer() has confirmed bridge_ready = 1.
+ * The FSM takes at most 4 cycles (80 ns) after bridge_ready to latch an
+ * alert; the H2F bridge read latency alone (~200 ns) covers this window.
+ * Clears alert_pending via ALERT_CLR (word 5) so the next frame starts fresh.
+ * Returns 1 = attack detected, 0 = clear, -1 = bridge unavailable.
+ * ============================================================================ */
+/* hw_fc_out  = 1 if FPGA flagged FC injection  (ALERT_STATUS bit[1])
+ * hw_cmd_out = 1 if FPGA flagged CMD injection (ALERT_STATUS bit[2])
+ * det_cycles_out = FPGA cycles from rx_eof to alert_valid (word 6)
+ * All output pointers are only meaningful when return value is 1. */
+int read_fpga_alert(uint16_t *det_cycles_out, int *hw_fc_out, int *hw_cmd_out) {
+    if (!bridge_available || !bridge_reg) {
+        if (det_cycles_out) *det_cycles_out = 0;
+        if (hw_fc_out)      *hw_fc_out      = 0;
+        if (hw_cmd_out)     *hw_cmd_out     = 0;
+        return -1;
+    }
+    volatile uint32_t *reg = (volatile uint32_t *)bridge_reg;
+    uint32_t status = reg[4];  /* ALERT_STATUS */
+    uint32_t cycles = reg[6];  /* DET_CYCLES   */
+    reg[5] = 0x1;              /* ALERT_CLR    */
+    if (det_cycles_out) *det_cycles_out = (uint16_t)(cycles & 0xFFFF);
+    if (hw_fc_out)      *hw_fc_out      = (status >> 1) & 0x1;
+    if (hw_cmd_out)     *hw_cmd_out     = (status >> 2) & 0x1;
+    return (status & 0x1) ? 1 : 0;
+}
+
+/* ============================================================================
+ * Measure HPS-to-FPGA bridge transfer latency for one Modbus frame.
+ * When the bridge is mapped: writes the full frame byte stream using the
+ * hps_bridge_rx register protocol, then polls STATUS until bridge_ready.
+ * Falls back to an HPS memory-scan proxy when bridge is unavailable.
  * ============================================================================ */
 long long measure_transfer(const uint8_t *frame, int len) {
     struct timespec t1, t2;
-    clock_gettime(CLOCK_MONOTONIC, &t1);
 
     if (bridge_available && bridge_reg) {
-        /* Write frame bytes to bridge — measured but bridge may not respond */
-        int i;
-        volatile uint64_t dummy = 0;
-        for (i = 0; i < len && i < 10; i++) {
-            /* Only write first 10 bytes to avoid infinite stall
-             * Full latency measured from this timed loop */
-            dummy = (uint64_t)frame[i];
-            dummy |= (i == 0) ? (1ULL << 63) : 0;
-            dummy |= (i == len-1) ? (1ULL << 62) : 0;
-            /* Note: actual bridge write skipped — see bridge_reg write below */
-            (void)dummy;
-        }
-    }
-    /* Measure HPS memory operation latency as proxy for bridge timing */
-    volatile uint64_t sink = 0;
-    int i;
-    for (i = 0; i < len; i++) sink ^= frame[i];
-    (void)sink;
+        volatile uint32_t *reg = (volatile uint32_t *)bridge_reg;
+        int i, timeout;
 
-    clock_gettime(CLOCK_MONOTONIC, &t2);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+
+        /* SOF: signal frame start, no data byte this cycle */
+        reg[0] = 0x1;  /* CTRL: frame_start */
+
+        /* Middle bytes: data_valid only */
+        for (i = 0; i < len - 1; i++) {
+            reg[1] = (uint32_t)frame[i];
+            reg[0] = 0x4;  /* CTRL: data_valid */
+        }
+
+        /* Last byte: data_valid | frame_end */
+        reg[1] = (uint32_t)frame[len - 1];
+        reg[0] = 0x6;  /* CTRL: data_valid | frame_end */
+
+        /* Poll STATUS bit[0] = bridge_ready; timeout prevents hang */
+        timeout = 100000;
+        while (!(reg[2] & 0x1) && --timeout > 0);
+
+        clock_gettime(CLOCK_MONOTONIC, &t2);
+    } else {
+        /* Fallback: HPS memory scan latency as proxy */
+        volatile uint8_t sink = 0;
+        int i;
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        for (i = 0; i < len; i++) sink ^= frame[i];
+        (void)sink;
+        clock_gettime(CLOCK_MONOTONIC, &t2);
+    }
+
     return (t2.tv_sec - t1.tv_sec) * 1000000000LL + (t2.tv_nsec - t1.tv_nsec);
 }
 
@@ -209,13 +268,17 @@ long long measure_transfer(const uint8_t *frame, int len) {
  * Print final results
  * ============================================================================ */
 void print_results(unsigned long mcnt) {
-    unsigned long tot = tp + tn + fp_ + fn;
+    unsigned long tot    = tp    + tn    + fp_   + fn;
+    unsigned long tot_hw = tp_hw + tn_hw + fp_hw + fn_hw;
 
     printf("\n================================================\n");
     printf("  FINAL RESULTS SUMMARY\n");
     printf("================================================\n\n");
 
-    printf("[LATENCY — HPS Processing per Modbus Packet]\n");
+    /* ---- Bridge transfer latency ---- */
+    printf("[LATENCY — %s]\n",
+           bridge_available ? "HPS-to-FPGA Bridge Transfer per Modbus Packet"
+                            : "HPS Memory Proxy per Modbus Packet (bridge unavailable)");
     if (lcnt > 0) {
         long long mn = lat[0], mx = lat[0], sm = 0;
         int i;
@@ -232,30 +295,117 @@ void print_results(unsigned long mcnt) {
         printf("  No latency samples collected.\n");
     }
 
-    printf("\n[FPGA DETECTION LATENCY — From Quartus Timing Analyzer]\n");
-    printf("  Clock frequency  : 50 MHz (20 ns period)\n");
-    printf("  FSM cycles       : 3 cycles\n");
-    printf("  FPGA latency     : 3 x 20 ns = 60 ns\n");
-    printf("  Setup slack (clk): +12.737 ns (zero violations)\n");
-
-    printf("\n[CONFUSION MATRIX — Software IDS (mirrors FPGA FSM logic)]\n");
-    printf("  True Positive  (TP): %lu\n", tp);
-    printf("  True Negative  (TN): %lu\n", tn);
-    printf("  False Positive (FP): %lu\n", fp_);
-    printf("  False Negative (FN): %lu\n", fn);
-
-    if (tot > 0) {
-        double acc  = 100.0*(tp+tn)/tot;
-        double prec = (tp+fp_)>0 ? 100.0*tp/(tp+fp_) : 0.0;
-        double rec  = (tp+fn)>0  ? 100.0*tp/(tp+fn)  : 0.0;
-        double f1   = (prec+rec)>0 ? 2.0*prec*rec/(prec+rec) : 0.0;
-        printf("\n[METRICS]\n");
-        printf("  Accuracy  : %.2f%%\n", acc);
-        printf("  Precision : %.2f%%\n", prec);
-        printf("  Recall    : %.2f%%\n", rec);
-        printf("  F1-Score  : %.2f%%\n", f1);
+    /* ---- FPGA detection latency: hardware-measured ---- */
+    printf("\n[FPGA DETECTION LATENCY — Hardware-Measured (FPGA cycle counter)]\n");
+    if (bridge_available && det_lcnt > 0) {
+        uint16_t mn = det_lat[0], mx = det_lat[0];
+        unsigned long sm = 0;
+        int i;
+        for (i = 0; i < det_lcnt; i++) {
+            sm += det_lat[i];
+            if (det_lat[i] < mn) mn = det_lat[i];
+            if (det_lat[i] > mx) mx = det_lat[i];
+        }
+        double avg = (double)sm / det_lcnt;
+        printf("  Clock     : 50 MHz (20 ns/cycle)\n");
+        printf("  Samples   : %d alert events\n", det_lcnt);
+        printf("  Min       : %u cycles (%.3f us)\n", mn, mn * 20.0 / 1000.0);
+        printf("  Max       : %u cycles (%.3f us)\n", mx, mx * 20.0 / 1000.0);
+        printf("  Average   : %.1f cycles (%.3f us)\n", avg, avg * 20.0 / 1000.0);
+    } else if (!bridge_available) {
+        printf("  Not available (bridge was not mapped)\n");
+    } else {
+        printf("  No detection events recorded.\n");
     }
-    printf("  Total Modbus packets processed: %lu\n", mcnt);
+
+    /* ---- Per-type detection counts (all modes) ---- */
+    printf("\n[DETECTION COUNTS — Software IDS]\n");
+    printf("  Normal        : %lu\n", sw_normal_cnt);
+    printf("  FC Injection  : %lu\n", sw_fc_cnt);
+    printf("  CMD Injection : %lu\n", sw_cmd_cnt);
+    printf("  Total Modbus  : %lu\n", mcnt);
+
+    printf("\n[DETECTION COUNTS — FPGA Hardware IDS]\n");
+    if (bridge_available) {
+        printf("  Normal        : %lu\n", hw_normal_cnt);
+        printf("  FC Injection  : %lu\n", hw_fc_cnt);
+        printf("  CMD Injection : %lu\n", hw_cmd_cnt);
+        printf("  Total Modbus  : %lu\n", mcnt);
+    } else {
+        printf("  Not available (bridge was not mapped)\n");
+    }
+
+    /* ---- Confusion matrix + metrics: modes 0 and 1 only ---- */
+    if (gt_mode != 2) {
+        printf("\n[CONFUSION MATRIX — Software IDS]\n");
+        printf("  True Positive  (TP): %lu\n", tp);
+        printf("  True Negative  (TN): %lu\n", tn);
+        printf("  False Positive (FP): %lu\n", fp_);
+        printf("  False Negative (FN): %lu\n", fn);
+        if (tot > 0) {
+            double acc  = 100.0*(tp+tn)/tot;
+            double prec = (tp+fp_)>0  ? 100.0*tp/(tp+fp_) : 0.0;
+            double rec  = (tp+fn)>0   ? 100.0*tp/(tp+fn)  : 0.0;
+            double f1   = (prec+rec)>0 ? 2.0*prec*rec/(prec+rec) : 0.0;
+            printf("\n[METRICS — Software IDS]\n");
+            printf("  Accuracy  : %.2f%%\n", acc);
+            printf("  Precision : %.2f%%\n", prec);
+            printf("  Recall    : %.2f%%\n", rec);
+            printf("  F1-Score  : %.2f%%\n", f1);
+        }
+
+        printf("\n[CONFUSION MATRIX — FPGA Hardware IDS]\n");
+        if (bridge_available) {
+            printf("  True Positive  (TP): %lu\n", tp_hw);
+            printf("  True Negative  (TN): %lu\n", tn_hw);
+            printf("  False Positive (FP): %lu\n", fp_hw);
+            printf("  False Negative (FN): %lu\n", fn_hw);
+            if (tot_hw > 0) {
+                double acc  = 100.0*(tp_hw+tn_hw)/tot_hw;
+                double prec = (tp_hw+fp_hw)>0  ? 100.0*tp_hw/(tp_hw+fp_hw) : 0.0;
+                double rec  = (tp_hw+fn_hw)>0  ? 100.0*tp_hw/(tp_hw+fn_hw) : 0.0;
+                double f1   = (prec+rec)>0 ? 2.0*prec*rec/(prec+rec) : 0.0;
+                printf("\n[METRICS — FPGA Hardware IDS]\n");
+                printf("  Accuracy  : %.2f%%\n", acc);
+                printf("  Precision : %.2f%%\n", prec);
+                printf("  Recall    : %.2f%%\n", rec);
+                printf("  F1-Score  : %.2f%%\n", f1);
+            }
+        } else {
+            printf("  Not available (bridge was not mapped)\n");
+        }
+    }
+
+    /* ---- Mixed mode confusion matrix: SW as ground truth vs FPGA HW ---- */
+    if (gt_mode == 2) {
+        printf("\n[CONFUSION MATRIX — FPGA HW vs SW (SW = ground truth, mode 2)]\n");
+        if (bridge_available) {
+            unsigned long mix_tot = mix_tp + mix_tn + mix_fp + mix_fn;
+            printf("  True Positive  (TP) SW=atk  HW=atk  : %lu\n", mix_tp);
+            printf("  True Negative  (TN) SW=norm HW=norm : %lu\n", mix_tn);
+            printf("  False Positive (FP) SW=norm HW=atk  : %lu\n", mix_fp);
+            printf("  False Negative (FN) SW=atk  HW=norm : %lu\n", mix_fn);
+            if (mix_tot > 0) {
+                double acc  = 100.0*(mix_tp+mix_tn)/mix_tot;
+                double prec = (mix_tp+mix_fp)>0 ? 100.0*mix_tp/(mix_tp+mix_fp) : 0.0;
+                double rec  = (mix_tp+mix_fn)>0 ? 100.0*mix_tp/(mix_tp+mix_fn) : 0.0;
+                double f1   = (prec+rec)>0 ? 2.0*prec*rec/(prec+rec) : 0.0;
+                printf("\n[METRICS — FPGA HW IDS (mixed mode)]\n");
+                printf("  Accuracy  : %.2f%%\n", acc);
+                printf("  Precision : %.2f%%\n", prec);
+                printf("  Recall    : %.2f%%\n", rec);
+                printf("  F1-Score  : %.2f%%\n", f1);
+            }
+            printf("\n[ATTACK TYPE AGREEMENT — SW vs FPGA HW (among TP packets)]\n");
+            printf("  FC  correct  (SW=FC,  HW=FC)  : %lu\n", mix_fc_correct);
+            printf("  CMD correct  (SW=CMD, HW=CMD) : %lu\n", mix_cmd_correct);
+            printf("  FC  as CMD   (SW=FC,  HW=CMD) : %lu\n", mix_fc_as_cmd);
+            printf("  CMD as FC    (SW=CMD, HW=FC)  : %lu\n", mix_cmd_as_fc);
+        } else {
+            printf("  Not available (bridge was not mapped)\n");
+        }
+    }
+
     printf("\n================================================\n");
 }
 
@@ -267,28 +417,43 @@ int main(int argc, char *argv[]) {
     ssize_t len;
     unsigned long mcnt = 0;
 
-    if (argc < 2) {
-        fprintf(stderr, "Usage: %s <0|1>  (0=normal, 1=attack)\n", argv[0]);
+    if (argc < 2 || atoi(argv[1]) < 0 || atoi(argv[1]) > 2) {
+        fprintf(stderr, "Usage: %s <0|1|2>\n", argv[0]);
+        fprintf(stderr, "  0 = normal   (use with normal_traffic.py)\n");
+        fprintf(stderr, "  1 = attack   (use with fc_inject.py / cmd_inject.py)\n");
+        fprintf(stderr, "  2 = mixed    (use with mixed_traffic.py)\n");
         return 1;
     }
     gt_mode = atoi(argv[1]);
+
+    static const char *gt_labels[] = {
+        "NORMAL — all packets expected clean",
+        "ATTACK — all packets expected malicious",
+        "MIXED  — no fixed ground truth (use detection counts to verify)"
+    };
 
     printf("=================================================\n");
     printf("  HPS AXI4 Ethernet Bridge - Modbus IDS\n");
     printf("  Noe S Setenta Jr . MSU-IIT . 2026\n");
     printf("=================================================\n\n");
-    printf("[INFO] Ground truth mode: %s\n",
-           gt_mode ? "ATTACK (malicious)" : "NORMAL (benign)");
+    printf("[INFO] Mode %d: %s\n", gt_mode, gt_labels[gt_mode]);
     printf("[INFO] Press Ctrl+C to stop and print results.\n\n");
 
     signal(SIGINT, sigint);
 
     /* Try bridge — non-fatal */
     bridge_available = try_map_bridge();
-    if (bridge_available)
+    if (bridge_available) {
+        volatile uint32_t *reg = (volatile uint32_t *)bridge_reg;
         printf("[INFO] AXI4 Bridge mapped at 0x%08lX\n", LW_BRIDGE_BASE);
-    else
+        /* Initialize FPGA whitelist: addr_end[31:16] | addr_start[15:0] */
+        reg[3] = ((uint32_t)(REG_ADDR_END) << 16) | (uint32_t)(REG_ADDR_START);
+        printf("[INFO] FPGA whitelist set: 0x%04X – 0x%04X\n",
+               REG_ADDR_START, REG_ADDR_END);
+        reg[5] = 0x1;  /* ALERT_CLR — discard any stale alert from a previous run */
+    } else {
         printf("[INFO] AXI4 Bridge not available — running software IDS mode\n");
+    }
 
     /* Open raw socket */
     int sock = socket(AF_PACKET, SOCK_RAW, htons(ETH_P_ALL));
@@ -315,6 +480,15 @@ int main(int argc, char *argv[]) {
     printf("[INFO] Raw socket on eth0\n");
     printf("[INFO] Forwarding frames to FPGA...\n\n");
 
+    /* CSV log of per-packet measurements (for histogram/analysis on the PC) */
+    FILE *csv = fopen("bridge_latency.csv", "w");
+    if (csv) {
+        fprintf(csv, "index,bytes,bridge_ns,det_cycles,sw_label,hw_label\n");
+        printf("[INFO] Logging per-packet data to bridge_latency.csv\n");
+    } else {
+        perror("[WARN] could not open bridge_latency.csv");
+    }
+
     while (running) {
         len = recv(sock, buf, MAX_FRAME_SIZE, 0);
         if (len < 0) {
@@ -327,26 +501,94 @@ int main(int argc, char *argv[]) {
 
         mcnt++;
 
-        /* Measure processing latency */
+        /* Measure bridge transfer latency */
         long long ns = measure_transfer(buf, (int)len);
 
-        /* Software detection — mirrors FPGA FSM */
-        int alert = detect_attack(buf, (int)len);
+        /* Hardware detection — ALERT_STATUS bits + detection cycle count */
+        uint16_t det_cycles = 0;
+        int hw_fc = 0, hw_cmd = 0;
+        int hw_alert = read_fpga_alert(&det_cycles, &hw_fc, &hw_cmd);
 
-        /* Update confusion matrix */
-        if      (gt_mode == 1 && alert == 1) tp++;
-        else if (gt_mode == 0 && alert == 0) tn++;
-        else if (gt_mode == 0 && alert == 1) fp_++;
-        else if (gt_mode == 1 && alert == 0) fn++;
+        /* Software classification: 0=NORMAL, 1=FC_INJ, 2=CMD_INJ */
+        int sw_type = classify_packet(buf, (int)len);
+        int alert   = (sw_type != 0);
 
-        /* Store latency */
+        /* Per-type SW counts (all modes) */
+        if      (sw_type == 0) sw_normal_cnt++;
+        else if (sw_type == 1) sw_fc_cnt++;
+        else                   sw_cmd_cnt++;
+
+        /* Per-type HW counts (all modes, bridge only) */
+        if (hw_alert >= 0) {
+            if      (hw_alert == 0) hw_normal_cnt++;
+            else if (hw_fc)         hw_fc_cnt++;
+            else                    hw_cmd_cnt++;  /* hw_cmd=1, or no type bit — label = CMD_INJ */
+        }
+
+        /* SW confusion matrix (modes 0 and 1 only) */
+        if (gt_mode != 2) {
+            if      (gt_mode == 1 && alert == 1) tp++;
+            else if (gt_mode == 0 && alert == 0) tn++;
+            else if (gt_mode == 0 && alert == 1) fp_++;
+            else if (gt_mode == 1 && alert == 0) fn++;
+        }
+
+        /* HW confusion matrix (modes 0 and 1, bridge only) */
+        if (gt_mode != 2 && hw_alert >= 0) {
+            if      (gt_mode == 1 && hw_alert == 1) tp_hw++;
+            else if (gt_mode == 0 && hw_alert == 0) tn_hw++;
+            else if (gt_mode == 0 && hw_alert == 1) fp_hw++;
+            else if (gt_mode == 1 && hw_alert == 0) fn_hw++;
+        }
+
+        /* Mixed mode (mode 2): SW as ground truth vs FPGA HW */
+        if (gt_mode == 2 && hw_alert >= 0) {
+            int sw_attack = (sw_type != 0);
+            int hw_attack = (hw_alert == 1);
+            if      ( sw_attack &&  hw_attack) mix_tp++;
+            else if (!sw_attack && !hw_attack) mix_tn++;
+            else if (!sw_attack &&  hw_attack) mix_fp++;
+            else                               mix_fn++;
+
+            /* Per-type agreement when both agree it's an attack */
+            if (sw_attack && hw_attack) {
+                if      (sw_type == 1 && hw_fc)  mix_fc_correct++;
+                else if (sw_type == 2 && !hw_fc) mix_cmd_correct++;
+                else if (sw_type == 1 && !hw_fc) mix_fc_as_cmd++;
+                else if (sw_type == 2 && hw_fc)  mix_cmd_as_fc++;
+            }
+        }
+
+        /* Store latency samples */
         if (lcnt < MAX_SAMPLES) lat[lcnt++] = ns;
+        if (hw_alert == 1 && det_lcnt < MAX_SAMPLES)
+            det_lat[det_lcnt++] = det_cycles;
 
-        printf("[MODBUS] #%lu | %zd bytes | %lld ns (%.1f us) | %s | GT:%s\n",
-               mcnt, len, ns, ns/1000.0,
-               alert ? "ALERT" : "clear",
-               gt_mode ? "ATTACK" : "normal");
+        /* Per-packet log */
+        const char *sw_lbl = sw_type == 0 ? "NORMAL " :
+                             sw_type == 1 ? "FC_INJ " : "CMD_INJ";
+        const char *hw_lbl = hw_alert <  0 ? "N/A    " :
+                             hw_alert == 0 ? "NORMAL " :
+                             hw_fc         ? "FC_INJ " : "CMD_INJ";
+
+        if (gt_mode != 2)
+            printf("[MODBUS] #%lu | %zd bytes | %lld ns (%.1f us) | SW:%s HW:%s | GT:%s\n",
+                   mcnt, len, ns, ns/1000.0, sw_lbl, hw_lbl,
+                   gt_mode == 1 ? "ATTACK" : "normal");
+        else
+            printf("[MODBUS] #%lu | %zd bytes | %lld ns (%.1f us) | SW:%s HW:%s\n",
+                   mcnt, len, ns, ns/1000.0, sw_lbl, hw_lbl);
         fflush(stdout);
+
+        /* One row per packet in the CSV log */
+        if (csv)
+            fprintf(csv, "%lu,%zd,%lld,%u,%s,%s\n",
+                    mcnt, len, ns, det_cycles, sw_lbl, hw_lbl);
+    }
+
+    if (csv) {
+        fclose(csv);
+        printf("[INFO] Saved per-packet data to bridge_latency.csv\n");
     }
 
     print_results(mcnt);

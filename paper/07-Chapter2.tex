@@ -1,0 +1,229 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 2 REVIEW OF RELATED LITERATURE
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+     
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Review of Related Literature}
+    \thispagestyle{empty} 
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+    
+
+\section{Modbus/TCP Protocol and Its Vulnerabilities}
+        The Modbus protocol is a widely used industrial communication standard for connecting and controlling devices such as 
+PLCs, HMIs, sensors, and drives. Its simplicity, openness, and compatibility with various hardware platforms have made 
+Modbus an industry standard in industrial control and monitoring systems \citep{Sinha2022}. Function codes in Modbus define what action the master requests 
+from the slave. Figure \ref{fig:function_code} gives the details of some function codes and their corresponding actions. 
+\begin{figure}
+        	\centering
+        	\includegraphics[scale = 0.50]{images/function_codes.png}
+            \caption{
+        			Public Modbus function codes and their corresponding operations. Adopted from \citep{Alsabbagh2023}
+        	}
+            \label{fig:function_code}
+        \end{figure}
+
+Modbus is a master-slave communication protocol, established as an open standard for industrial automation. Figure~\ref{fig:modbus} shows
+an example of interaction between Modbus master and slave devices, where a single master
+device initiates queries and multiple slave devices respond with data or actions.
+
+           \begin{figure}
+    \centering
+    \includegraphics[scale=0.60]{images/modbus_interaction.png}
+    \caption{Master–slave interaction between a Modbus master (HMI) and a slave (PLC) device. Adopted from \citep{Alsabbagh2023}}
+    \label{fig:modbus}
+\end{figure}
+
+The Modbus/TCP protocol, despite its widespread adoption in power grid substations, 
+lacks fundamental security mechanisms such as authentication, encryption, and integrity checks \citep{Sinha2022}. 
+This makes it highly vulnerable to command injection and function code manipulation where hackers can disrupt 
+grid operations by injecting false commands \citep{Veridify2025}. Such attacks are 
+critical in substations, where real-time data integrity is essential for safety and reliability.
+
+\citet{Sinha2022} further highlight that substation SCADA systems face unique
+vulnerabilities due to their reliance on Modbus/TCP, with attack impacts on
+critical infrastructure ranging from operational disruption to severe physical
+consequences. Their work underscores the need for hardware-accelerated detection to complement traditional firewalls and IDPS, which 
+struggles with protocol's "trust-by-default" design \citep{Veridify2025}.
+
+\section{Injection Attack in Modbus-based Systems}
+Injection attacks represent a significant threat to Modbus/TCP-based systems, particularly in infrastructure like power grid substations, due to the protocol's inherent 
+lack of security mechanisms \citep{Sinha2022}. These attacks involve manipulating legitimate Modbus communication to execute unauthorized actions, potentially 
+leading to system disruption, equipment damage, or incorrect operational decisions.
+
+Among various attack vectors, command injection and function code injection are particularly critical and relevant for real time detection in substation 
+environments. \citet{Alsabbagh2023} demonstrated a stealthy false command injection attack using ARP poisoning to hijack PLC and Human Machine Interface (HMI) 
+communication. The attacker was able to inject false commands into the control system while maintaining seemingly normal behavior on the HMI interface. This highlights 
+how difficult such attacks can be to detect without deeper inspection mechanisms. Function code injection attacks occur when an adversary sends unsupported or dangerous 
+function codes to ICS devices. \citet{Bashendy2020} highlight that function codes are a key feature for detecting anomalies in Modbus/TCP traffic. Detecting 
+unauthorized or malformed function codes in real time is crucial, as it can indicate direct attacks aimed at destabilizing device operations.
+
+The complexity and stealth of command and function code injection underscore the need for advanced detection mechanisms that can inspect Modbus traffic in real time. 
+The next section explores the existing Intrusion Detection System (IDS) approaches to ICS and their limitations, paving the way for the hardware accelerated solution 
+using FPGA technology for IDS.
+
+
+
+\section{Intrusion Detection Systems (IDS) for ICS}
+Intrusion Detections Systems (IDS) are crucial components in securing Industrial Control Systems (ICS). These systems are designed to monitor network traffic and 
+system activities to identify malicious behavior and potential cyber threats. Several studies have explored different approaches to developing effective IDSs for ICS 
+environments, addressing the unique challenges posed by these critical infrastructure.
+
+
+
+\citet{Rajesh2021} focused on enhancing the security of the Modbus protocol used in SCADA systems by developing methods for detecting and blocking specific 
+vulnerabilities, including false command injection, false access injection, and replay attacks. The research involved setting up a real time SCADA testbed to simulate 
+the Modbus environment and evaluate the proposed methods. Their software based testbed effectively blocked 97\% of malicious modbus transactions targeting PLCs and 
+that incorporating timestamps and sequence numbers improved the detection attacks. This study's use of software based filtering to detect and block attacks are 
+vulnerable to latency and scalability issues, especially in real time power grid operations. This reinforces the need for hardware accelerated alternatives.
+
+Another approach involves using misuse-based Intrusion Detection Systems for Modbus/TCP based industrial automation and control systems. \citet{Katulic2022} 
+discussed a system design to detect out of bound process values to prevent adversaries from manipulating controlled processes. While their system achieved high 
+detection rates (96\%) for attacks, it relied on signature based methods and security onion tools, which are not optimized for deterministic real time environments 
+like substations. Beyond specialized academic prototypes, widely deployed open-source IDS tools like Snort and Suricata are also applied to Industrial Control Systems 
+(ICS). As noted by \citet{Katulic2022}, these misuse-based systems rely on signature matching to identify threats. However, performance evaluations conducted in 
+controlled testbeds reveal significant limitations. For instance, latency tests measuring the response to standard ICMP packets showed average detection times ranging 
+from approximately 32 ms to 81 ms, as detailed in Table~\ref{tab:latency}. While the study found no overwhelming performance winner between the two tools, the observed latencies, on the
+order of tens of milliseconds, are prohibitively high for the real-time, microsecond-level response required in power grid substations. This further underscores the 
+inherent performance bottleneck of software-based IDS in critical industrial environments.
+
+\begin{table}
+            \caption{Reported detection latency of open-source software IDS tools (Snort and Suricata). adopted from \citep{Katulic2022}}
+            \label{tab:latency}
+            \centering
+            \begin{tabular}{lccc}
+                \hline
+                 \textbf{Tool} & \textbf{Avg. Time (ms)} & \textbf{Std. Dev. (ms)} & \textbf{Max. Time (ms)} \\
+                \hline
+                Snort & 32.67 & 13.2 & 91.94 \\
+                Suricata & 81.28 & 19.12 & 121.8 \\
+                \hline
+            \end{tabular}
+        \end{table}
+
+Machine learning techniques have also been explored for ICS security, specifically focusing on SCADA systems. \citet{Shees2024} compared supervised ML classifiers 
+like Random Forest and XGBoost for false data injection attack detection in smart grids, achieving up to 98\% accuracy. Their work highlights the value of ensemble learning but
+relies on post-processing analysis, which may not meet real-time requirements. \citet{Mubarak2021} further evaluated ML algorithms on SCADA datasets, revealing varying
+performance across classifiers. Both studies identify the critical gap, the lack of integration with hardware platforms like FPGAs to enable low latency, real time detection.
+Table~\ref{tab:comparison} summarizes the key IDS approaches reviewed in this section, highlighting their methodologies and the gaps that motivate the present work.
+
+Recent research on Digital Twin-Driven Intrusion Detection for Industrial SCADA systems \citep{sayghe2025digital} demonstrates the integration of high-fidelity 
+process simulation with hybrid anomaly detection. While achieving impressive detection accuracy with
+a 96.3\% F1-score and low false positive rate below 2.5\%, the system reports an average detection latency of 500 milliseconds. 
+This substantial latency, while suitable for some industrial processes, remains orders of magnitude too slow for power grid substation protection where microsecond-level 
+response is required to prevent cascading failures and equipment damage.
+
+While these studies demonstrate various approaches to IDS in ICS, many rely on software-based implementations or do not explicitly address the performance requirements 
+for real time detection in highly dynamic environments like power grid substations. The limitations in latency and real time processing capabilities of software-based 
+solutions, as highlighted by the discussion of tools like Suricata introducing delays, point to the need for hardware accelerated solutions. This leads to the 
+exploration of FPGA-based IDSs, which can offer the parallel processing capabilities and low latency required for real time intrusion detection in critical 
+infrastructure.
+
+\begin{table}
+    \caption{Summary comparison of existing IDS approaches for ICS and Modbus/TCP networks.}
+    \label{tab:comparison}
+    \centering
+    \begin{tabular}{p{4cm}p{4cm}p{4cm}}
+        \hline
+        \textbf{Study/Approach} & \textbf{Core Methodology} & \textbf{Key Limitation(s)/Gap} \\
+        \hline
+        Rajesh \& Satyanarayana (2021) & Software-based filtering & Software-based; latency \& scalability issues \\
+        \hline
+        Katulić et al. (2022) & Misuse-based (signatures) & Relies on software tools; high latency \\
+        \hline
+        Shees et al. (2024) & Supervised Machine Learning & Post-processing analysis; high latency \\
+        \hline
+        Sayghe (2025) & Digital twin / hybrid anomaly detection & High latency (~500 ms) \\
+        \hline
+        \textbf{This Study} & FPGA-based FSM & Limited to Modbus/TCP; no encryption analysis \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{FPGA-based Intrusion Detection Systems (IDS)}
+    The limitations of software-based IDS approaches in Industrial Control Systems (ICS) environments, especially regarding real time detection, have prompted a growing 
+interest in hardware accelerated solutions. Field Programmable Gate Arrays (FPGAs) are particularly attractive due to their parallel processing, low latency, and real 
+time packet inspection capabilities. Reinforcing the suitability of FPGAs for cybersecurity, \citet{Sivertson2023} emphasized how FPGAs contribute to cyber resilience 
+through flexible reprogramming, hardware root of trust (HRoT), and platform firmware resilience (PFR). Their study highlights that FPGAs can be dynamically updated to 
+counter new threats without hardware replacement, an important feature for adapting Modbus/TCP Intrusion Detection Systems to evolving attack strategies. 
+
+Several studies have explored the use of Field-Programmable Gate Arrays (FPGAs) for developing high-performance Intrusion Detection Systems (IDS). A prominent example 
+is the work of \citet{roh2020fpga}, who developed a cyber security system for nuclear power plants featuring an FPGA-based network intrusion detector (DACS). Their system 
+employs a 7-tuple whitelist, encompassing MAC addresses, IP addresses, protocol type, and TCP/UDP port numbers, to perform real-time packet inspection. A key finding was 
+the FPGA's ability to parse and compare packet headers during reception, a feat not feasible in software-based NIDS, thus achieving high-speed detection with minimal 
+latency. This demonstrates the clear advantage of FPGA-based systems for enforcing network segmentation and access control in critical environments. However, their 
+whitelisting approach is fundamentally focused on identifying "who" is allowed to communicate on the network, and is not designed to inspect the content of the commands
+themselves. It cannot detect malicious payloads or protocol-level attacks, such as command injection, originating from an authorized device.
+
+A comprehensive systematization of FPGA-based approaches was discussed by \citet{LeJeune2022}, categorizing solutions into pattern matching, flow measurement, and 
+machine learning-based detection. Their findings underscore that pattern matching offers the fastest response time but is limited to known threats, whereas machine 
+learning approaches offer adaptability at the cost of higher usage. This aligns with the research strategy of using FSM-based detection for known Modbus/TCP injections, 
+balancing speed and complexity. The feasibility of integrating artificial intelligence (AI) models with FPGAs for anomaly detection was demonstrated by 
+\citet{PhamQuoc2023}. Their FPGA/AI-powered architecture achieved bandwidths up to 34.74 Gbps and demonstrated substantial speedups (12-31x) compared to CPU/GPU
+systems. Although their work targeted general IT networks anomalies, the demonstrated performance shows the practicality of FPGA platforms for real time traffic analysis, 
+including Modbus/TCP packet inspection.
+
+Despite these advances, existing FPGA IDS studies reveal several gaps. For instance, most implementations target general purpose TCP/IP networks rather than industrial 
+protocols like Modbus/TCP, which have structured and predictable traffic. Furthermore, while FPGA-based systems excel in packet level detection, updating detection 
+logic in response to evolving threats remains a challenge. Scalability to large scale deployment and integration with legacy ICS infrastructures also remains 
+underexplored. Given these observations, developing an FPGA-based IDS specially optimized for Modbus/TCP injection attacks fills a critical gap by offering a 
+low latency, protocol aware, and field adaptable protection for power grid substations.
+
+ 
+    %---------------------------------------------------------------------%
+\section{Summary}
+%---------------------------------------------------------------------%
+
+    The studies reviewed in this chapter examine the problem of securing
+    Modbus/TCP-based industrial control systems from four angles: the
+    inherent vulnerabilities of the protocol itself, the nature and
+    mechanics of injection attacks, the software and machine
+    learning-based approaches that have been proposed to detect those
+    attacks, and the use of FPGAs as a hardware platform for intrusion
+    detection. Across all four bodies of literature, a consistent picture
+    emerges. The Modbus/TCP protocol was designed without authentication,
+    encryption, or integrity checks, which leaves it permanently exposed
+    to command and function code injection \citep{Sinha2022, Veridify2025}.
+    Attacks that exploit this exposure are well
+    documented and have been demonstrated in both simulated and real
+    industrial environments \citep{Alsabbagh2023, Bashendy2020}. The
+    consequences of a successful attack on a power substation
+    include equipment damage, loss of operational control, and widespread
+    power outages, as by the 2015 Ukraine power grid incident
+    \citep{Lakshmanan2023}.
+
+    The reviewed detection approaches share a common limitation: they
+    are too slow for the real-time demands of power substation control
+    loops. Software-based filtering systems such as those proposed by
+    \citet{Rajesh2021} and the open-source tools Snort and
+    Suricata evaluated by \citet{Katulic2022} report detection
+    latencies in the range of 32 to 81 milliseconds. Machine learning
+    approaches, while achieving high accuracy, rely on post-processing
+    analysis that introduces further delay, with the digital twin-based
+    system of \citet{sayghe2025digital} reporting an average detection latency of
+    500 milliseconds. FPGA-based Intrusion Detection Systems have been
+    shown to overcome the latency bottleneck through parallel processing
+    and deterministic hardware execution \citep{roh2020fpga, PhamQuoc2023},
+    but the existing FPGA implementations
+    target general-purpose TCP/IP traffic rather than the structured and
+    predictable communication patterns of industrial protocols such as
+    Modbus/TCP. No study identified in the literature addresses
+    FPGA-based detection of command and function code injection attacks
+    specifically in Modbus/TCP traffic for power grid substations.
+
+    This study directly addresses the gap identified above. By
+    implementing a protocol-specific Finite State Machine on the FPGA
+    fabric of a DE1-SoC development board, the proposed system performs
+    real-time whitelist validation of Modbus function codes and data
+    addresses at the hardware level, without the latency overhead of a
+    software runtime or a machine learning inference engine. The design
+    targets the two attack families that the literature identifies as the
+    most critical and technically feasible to detect at the protocol
+    level, namely function code injection and command injection, and it
+    evaluates the system against the concrete performance targets of a
+    detection latency below 10 microseconds and an accuracy of at least
+    90 percent. In doing so, this study contributes a proof-of-concept
+    benchmark for hardware-accelerated, protocol-aware intrusion
+    detection in industrial control system environments.

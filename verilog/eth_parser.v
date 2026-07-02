@@ -1,5 +1,5 @@
 // =============================================================================
-// eth_parser.v 
+// eth_parser.v  (v4 - Quartus/DE1-SoC ready)
 // Ethernet/IPv4/TCP/Modbus Packet Parser
 //
 // Receives raw byte stream from hps_bridge_rx and extracts Modbus/TCP fields.

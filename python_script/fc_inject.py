@@ -10,7 +10,7 @@ Usage: python fc_inject.py -n 100
 ============================================================================
 """
 
-from scapy.all import *
+from scapy.all import sendp, Ether, IP, TCP, Raw, conf
 import struct
 import time
 import argparse
